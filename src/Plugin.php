@@ -28,6 +28,10 @@ final class Plugin {
 		}
 		self::$booted = true;
 
+		if ( Adapters\Contact_Form_7_Adapter::is_supported() ) {
+			Adapters\Contact_Form_7_Adapter::register();
+		}
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
