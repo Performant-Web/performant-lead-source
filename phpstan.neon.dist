@@ -10,3 +10,8 @@ parameters:
 		- src
 	bootstrapFiles:
 		- tests/phpstan-bootstrap.php
+	ignoreErrors:
+		# Contact Form 7 is an optional plugin with no stubs here; the adapter checks for it at runtime.
+		-
+			message: '#WPCF7_ContactForm|method_exists\(\) with .WPCF7_ContactForm.#'
+			path: src/Adapters/Contact_Form_7_Adapter.php
