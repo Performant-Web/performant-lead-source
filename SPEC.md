@@ -221,7 +221,12 @@ Activate: nothing is created. Upgrade: nothing stored, nothing to migrate. Deact
 ## 15. Open questions
 
 1. **WPForms.** Can the owner name a hidden field or give its container a class `perflead-utm_source`, and which hook renders the form for detection? The developer confirms from the installed plugin; if not, WPForms is later.
-2. **Fluent Forms and Contact Form 7 hooks.** Confirm the render-time filters and the posted-data filters (`wpcf7_posted_data`; Fluent Forms' insert filter) from the installed plugins, and that a hidden field's name is settable. The developer.
+2. **Fluent Forms and Contact Form 7 hooks.** Settled 2026-12-25 from Contact Form 7 6.2.6 and Fluent Forms 7.0.1 (wordpress.org packages); every line below matches the source.
+   - Contact Form 7, render: the filter `wpcf7_form_elements`, applied in `WPCF7_ContactForm::form_elements()` (`includes/contact-form.php`) while the form renders; `WPCF7_ContactForm::get_current()` gives the form and `scan_form_tags( array( 'type' => 'hidden' ) )` lists its hidden fields.
+   - Contact Form 7, posted data: the filter `wpcf7_posted_data` (array of name => value), applied in `WPCF7_Submission::setup_posted_data()` (`includes/submission.php`), which `proceed()` calls before `validate()`, mail and any storage.
+   - Contact Form 7, the name: `[hidden <name>]` sets the input's `name` (`modules/hidden.php`).
+   - Fluent Forms, render: the action `fluentform/before_form_render` (`$form`, `$atts`), in `app/Services/FormBuilder/FormBuilder.php`.
+   - Fluent Forms, posted data: the filter `fluentform/insert_response_data` (`$formData`, `$formId`, `$inputConfigs`), applied before the entry is inserted in `app/Services/Form/SubmissionHandlerService.php` (and in the older `app/Modules/Form/FormHandler.php`). The name: the Hidden field's name attribute in its settings.
 3. **Tags on a landing page with no form** (see §7). Left as designed; nothing to decide by the developer.
 4. **WP Consent API.** Confirm `wp_has_consent('statistics')` and the `wp_listen_for_consent_change` event, and whether a site with the plugin active but no banner reports consent as given or refused. The developer.
 5. **Script size.** Confirm 3 KB is reachable. The developer.
