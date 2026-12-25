@@ -17,8 +17,14 @@
 	 * @return {string} The cleaned value.
 	 */
 	function clean( value, max ) {
-		const text = String( value )
-			.replace( /<[^>]*>/g, '' )
+		let text = String( value );
+		let before;
+		// Repeat until stable, so "<scr<b>ipt>" cannot rebuild a tag.
+		do {
+			before = text;
+			text = text.replace( /<[^>]*>/g, '' );
+		} while ( text !== before );
+		text = text
 			.replace( /[<>]/g, '' )
 			.replace( /[\u0000-\u001F\u007F]/g, '' )
 			.trim();
