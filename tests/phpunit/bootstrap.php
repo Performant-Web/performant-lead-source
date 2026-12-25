@@ -23,9 +23,15 @@ require_once $perflead_tests_dir . '/includes/functions.php';
 // WooCommerce, when the site has it (bin/dev up with WOOCOMMERCE=on); its tests skip without it.
 $perflead_woocommerce = dirname( __DIR__, 3 ) . '/woocommerce/woocommerce.php';
 
+// Contact Form 7, when the site has it (bin/dev up with CONTACT_FORM_7=on); its tests skip without it.
+$perflead_cf7 = dirname( __DIR__, 3 ) . '/contact-form-7/wp-contact-form-7.php';
+
 tests_add_filter(
 	'muplugins_loaded',
-	static function () use ( $perflead_woocommerce ) {
+	static function () use ( $perflead_woocommerce, $perflead_cf7 ) {
+		if ( file_exists( $perflead_cf7 ) ) {
+			require $perflead_cf7;
+		}
 		if ( file_exists( $perflead_woocommerce ) ) {
 			require $perflead_woocommerce;
 		}
