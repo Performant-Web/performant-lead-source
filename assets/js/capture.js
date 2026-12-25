@@ -13,7 +13,7 @@
 	 * Same order as the server's Submission_Cleaner, so both sides agree.
 	 *
 	 * @param {string|number} value Raw value.
-	 * @param {number} max   Most code points to keep.
+	 * @param {number}        max   Most code points to keep.
 	 * @return {string} The cleaned value.
 	 */
 	function clean( value, max ) {
