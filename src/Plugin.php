@@ -32,6 +32,8 @@ final class Plugin {
 			Adapters\Contact_Form_7_Adapter::register();
 		}
 
+		Script_Loader::register();
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
