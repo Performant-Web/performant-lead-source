@@ -172,7 +172,7 @@ All free. No settings page: the plugin works through the names the owner gives h
 | `src/Adapters/*` | F2, F3 | visitor, administrator |
 | `src/Submission_Cleaner.php` | F3 | visitor |
 | `src/Script_Loader.php` | F2, F5 | visitor |
-| `assets/capture.js` (components 8 to 11) | F1, F4, F5 | visitor |
+| `assets/js/capture.js` (components 8 to 11) | F1, F4, F5 | visitor |
 | `src/Privacy_Text.php` | F5 | administrator |
 
 ## 10. Performance budget

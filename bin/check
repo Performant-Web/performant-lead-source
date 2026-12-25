@@ -215,6 +215,23 @@ check_eslint() {
 	fi
 }
 
+# check_jsunit: Node's built-in test runner on tests/js/ (no dependency).
+check_jsunit() {
+	local counts first
+	if [ -z "$(git ls-files -co --exclude-standard -- 'tests/js/*.test.js')" ]; then
+		skip "JS unit" "no tests/js yet"
+		return 0
+	fi
+	step jsunit jsunit.log "node --test tests/js/*.test.js"
+	counts="$(grep -E '^# (pass|fail) ' "$LOGS/jsunit.log" | sed 's/^# //' | paste -sd, - | sed 's/,/, /g' || true)"
+	if [ "$STATUS" = 0 ]; then
+		report PASS "JS unit" "${counts:-done}" "$SECS"
+	else
+		first="$(grep -m1 -E '^not ok ' "$LOGS/jsunit.log" || tail -n1 "$LOGS/jsunit.log")"
+		report FAIL "JS unit" "${counts:-no result}; first: ${first:0:110}" "$SECS"
+	fi
+}
+
 # check_phpunit NAME LOG ENV [FILTER] [OPTIONS]
 check_phpunit() {
 	local name=$1 log=$2 env=$3 filter=${4:-} options=${5:-} cmd counts first where
@@ -442,6 +459,7 @@ main() {
 		check_phpcs
 		check_phpstan
 		check_eslint assets/js/
+		check_jsunit
 		check_phpunit "PHPUnit" phpunit.log ""
 		check_phpunit "PHPUnit multisite" phpunit-multisite.log "WP_MULTISITE=1"
 		check_budget
@@ -460,6 +478,7 @@ main() {
 		if [ ${#analysable[@]} -gt 0 ]; then check_phpstan "${analysable[@]}"; else skip PHPStan "no changed files in its paths"; fi
 		mapfile -t js < <(printf '%s\n' "${changed[@]}" | grep -E '^assets/js/.*\.js$' || true)
 		if [ ${#js[@]} -gt 0 ]; then check_eslint "${js[@]}"; else skip ESLint "no changed JS files"; fi
+		if grep -qE '^(assets/js/|tests/js/)' <<<"$(printf '%s\n' "${changed[@]}")"; then check_jsunit; else skip "JS unit" "no changed JS files"; fi
 
 		if [ ${#php[@]} -eq 0 ]; then
 			skip PHPUnit "no changed PHP files"
