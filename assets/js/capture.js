@@ -1,9 +1,10 @@
 /**
  * Lead Source capture script (SPEC §9, components 8 to 11).
  *
- * Plain browser JavaScript, no build step. This file holds Tag_Reader: it reads
- * the address and the referrer and applies the length cap. Reads nothing that
- * the owner did not name, and stores nothing (SPEC §7).
+ * Plain browser JavaScript, no build step. This file holds Tag_Reader (reads the
+ * address and the referrer, applies the length cap) and Field_Filler (puts the
+ * values into the owner's named hidden fields and fires perflead:filled). Reads
+ * nothing the owner did not name, and stores nothing (SPEC §7).
  */
 ( function () {
 	'use strict';
@@ -87,8 +88,89 @@
 		return found;
 	}
 
-	if ( typeof module === 'object' && module.exports ) {
-		module.exports = { clean, readTags };
+	/**
+	 * Put each value into the hidden inputs named for it: `name="<name>"`, or inside an
+	 * element with the class `perflead-<name>`, in a form. Only names in `config.names`
+	 * are used, and a name with no value leaves its inputs as they are, so an owner's
+	 * default stays when nothing arrived.
+	 *
+	 * @param {Object} root   Needs `querySelectorAll`.
+	 * @param {Object} values Cleaned values from readTags, keyed by name.
+	 * @param {Object} config `{ names: string[] }`.
+	 * @return {string[]} Names with at least one input filled, in config.names order.
+	 */
+	function fill( root, values, config ) {
+		const filled = [];
+		config.names.forEach( ( name ) => {
+			const value = Object.prototype.hasOwnProperty.call( values, name )
+				? values[ name ]
+				: '';
+			if ( value === '' ) {
+				return;
+			}
+			const inputs = [
+				...root.querySelectorAll(
+					`form input[type="hidden"][name="${ name }"]`
+				),
+				...root.querySelectorAll(
+					`form .perflead-${ name } input[type="hidden"]`
+				),
+			];
+			// A property write, never HTML, so a value cannot inject markup.
+			inputs.forEach( ( input ) => {
+				input.value = value;
+			} );
+			if ( inputs.length > 0 ) {
+				filled.push( name );
+			}
+		} );
+		return filled;
 	}
-	// In the browser, the run step comes with Field_Filler.
+
+	/**
+	 * The browser run: read the tags, fill the fields, announce it once per page view.
+	 * Does nothing when the script's config is missing or malformed. Forms added after
+	 * this point are not filled (SPEC §7, §11).
+	 *
+	 * @param {Object} win The window: needs `perflead` and `location`.
+	 * @param {Object} doc The document.
+	 */
+	function run( win, doc ) {
+		const config = win.perflead;
+		if (
+			! config ||
+			! Array.isArray( config.names ) ||
+			typeof config.max !== 'number'
+		) {
+			return;
+		}
+		const start = () => {
+			const values = readTags(
+				win.location.search,
+				doc.referrer,
+				win.location,
+				config
+			);
+			const filled = fill( doc, values, config );
+			if ( filled.length > 0 ) {
+				doc.dispatchEvent(
+					new CustomEvent( 'perflead:filled', {
+						detail: { fields: filled },
+					} )
+				);
+			}
+		};
+		if ( doc.readyState !== 'loading' ) {
+			start();
+		} else {
+			doc.addEventListener( 'DOMContentLoaded', start );
+		}
+	}
+
+	if ( typeof module === 'object' && module.exports ) {
+		module.exports = { clean, readTags, fill };
+	}
+	if ( typeof window !== 'undefined' && typeof document !== 'undefined' ) {
+		run( window, document );
+	}
 } )();
