@@ -1,0 +1,233 @@
+# SPEC: Performant Lead Source
+
+<!-- This file moves to a public repo. Facts about other plugins only: nothing about the companies behind them, and nothing about our plans. -->
+
+| Field | Value |
+| --- | --- |
+| Slug | `performant-lead-source` (free on WordPress.org: yes, checked 2026-12-25) |
+| Status | draft |
+| Category | business-sites |
+| Last updated | 2026-12-25 |
+| Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
+| Research | factory `research/performant-lead-source.md` |
+| Taste and defaults | factory [`design-guidance.md`](https://github.com/Performant-Web/factory/blob/main/design-guidance.md) |
+| Prefix | `perflead_` (hooks, script handle, field names); namespace `Performant\LeadSource` |
+
+## 1. One-liner
+
+Adds the campaign, referrer and first page to the form entry a visitor sends. Kept in the browser only: no cookie, nothing stored on the server.
+
+(139 characters.)
+
+## 2. The problem and who has it
+
+A business gets an enquiry through its website form and cannot tell which campaign or link brought the person. The tags are in the address the visitor arrived on (`utm_source` and the like), but they are gone by the time the form is sent, unless something carries them to it.
+
+| User | Job they hire it for | How they'll judge it |
+| --- | --- | --- |
+| Marketing person at a small business | See which campaign sent each lead, in the entry and in the notification email | They add hidden fields to the form once, and every entry then carries the source |
+| Agency or developer | Do this for a client without a cookie banner problem and without a tracking suite | No cookie, no outside service, no script on pages without a form |
+| Owner who uses a CRM | Have the source travel with the lead | The values are ordinary form fields, so any plugin that sends entries sends them |
+
+## 3. Evidence: the pains we fix
+
+Sources read on 2026-12-25; review titles only, not review texts.
+
+| # | Pain (their words) | Source links | Our answer |
+| --- | --- | --- | --- |
+| P1 | The free version of the largest plugin is called empty: "Free version doesn't provide anything really", "Doesn't work out of the box" | [reviews, 1 star](https://wordpress.org/support/plugin/handl-utm-grabber/reviews/?filter=1) | The free plugin does the whole job for the listed forms: capture, carry, fill the fields (F1 to F3) |
+| P2 | Tracking cookies: the largest plugin's page says its "tracking cookies persist for 30 days" | [plugin page](https://wordpress.org/plugins/handl-utm-grabber/) | No cookie, ever. Browser storage only after a consent signal; otherwise memory for one page view (F1, F4; Must never 1, 2) |
+| P3 | Changes the site's links or breaks form lists: a 2026 review criticises appending UTM tags to all links; another says an update broke the Contact Form 7 form list | [reviews](https://wordpress.org/support/plugin/handl-utm-grabber/reviews/?filter=1) | Never rewrites a link; only fills fields the owner named; never edits a form plugin's forms or settings (Must never 4, 5) |
+| P4 | A separate plugin per form builder (Contact Form 7, Gravity Forms) shows the need recurs but fragments the fix | [UTM Tracker for Contact Form 7](https://wordpress.org/plugins/utm-tracker-for-contact-form-7/), [UTM Tracker for Gravity Forms](https://wordpress.org/plugins/utm-tracker-for-gravity-forms/) | One plugin, a short named list of form plugins, one rule for naming the fields (F2) |
+
+Demand is thin: the largest plugin has 10,000+ active installs and the others under 500 (§4).
+
+## 4. Competitors and our angle
+
+Read 2026-12-25 from each plugin's own page and the WordPress.org API.
+
+| Plugin | Active installs | Last updated | Rating | Does well | Falls short |
+| --- | --- | --- | --- | --- | --- |
+| [HandL UTM Grabber / Tracker](https://wordpress.org/plugins/handl-utm-grabber/) | 10,000+ (its text also says "over 250,000 WordPress sites") | 2026-12-16 | 96% (146) | Captures `utm_*`, `gclid`, referrer and landing page; fills many form plugins; waits for marketing consent through the WP Consent API | Uses first-party cookies kept 30 days; the 1-star titles say the free version offers little; first and last touch, custom parameters and more are on its paid plan |
+| [UTM Tracker for Contact Form 7](https://wordpress.org/plugins/utm-tracker-for-contact-form-7/) | 400+ | 2026-06-10 | 100% (2) | One form plugin, simple | One form plugin only |
+| [Source & Medium Tracker for Contact Form 7](https://wordpress.org/plugins/source-medium-tracker-for-contact-form-7/) | 200+ | 2026-07-31 | 100% (2) | One form plugin, simple | One form plugin only |
+| [UTM Tracker for Gravity Forms](https://wordpress.org/plugins/utm-tracker-for-gravity-forms/) | 100+ | 2026-12-22 | 100% (1) | One form plugin, simple | One form plugin only; Gravity Forms is paid |
+
+**Our angle in one sentence:** the same lead source in the entry, with no cookie and no server storage, and a script only on pages that have the form.
+
+**Parity with the closest competitor's free version** (HandL, page read 2026-12-25):
+
+| Their free version | Ours (v0.1 / later / not doing) | Where |
+| --- | --- | --- |
+| Captures `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | v0.1 | F1 |
+| Captures `gclid` | later (an advertising click id, not a campaign tag) | §7 |
+| Records the referrer and the landing page | v0.1: the referrer's host and the first page's path | F1 |
+| Fills Contact Form 7, WPForms, Fluent Forms and more | v0.1: Contact Form 7 and Fluent Forms; WPForms if §15 item 1 confirms; the rest later | F2 |
+| Shortcodes that put values in forms and content | not doing in v0.1 (values go in the form's hidden fields; a shortcode would run on pages without a form) | §7 |
+| Pushes data to WooCommerce and CRM automations | not doing in v0.1; any plugin that sends entries sends our fields as ordinary fields | §7 |
+| Waits for marketing consent through the WP Consent API | v0.1, category `statistics` | F4 |
+| Append UTM tags to all links | not doing: it rewrites the site's links (P3) | §6 |
+| Cookies for 30 days | not doing: never a cookie (Must never 1) | §6 |
+
+## 5. Search keywords
+
+| Field | Value |
+| --- | --- |
+| Head keyword phrase (in the name) | Lead Source |
+| Tags (up to 5) | utm, lead source, form, attribution, campaign |
+| Other phrases for the readme | utm to form hidden field, track lead source, which campaign sent the lead |
+
+How these were chosen: the research's seed searches ("utm to form hidden field wordpress", "track lead source wordpress"); volumes not measured.
+
+## 6. Must never
+
+On top of STANDARDS §1. Each has a test in §12.
+
+1. **Set a cookie.** Not on any page, for any reason.
+2. **Keep anything about a visitor in browser storage before a consent signal.** Without a consent signal the tags live in memory for one page view and in the form's hidden fields only. With the signal withdrawn, the stored copy is removed.
+3. **Send anything off the site.** No HTTP request of ours, from the server or the browser, to any host. No telemetry.
+4. **Store anything about a visitor on the server** apart from the form entry the visitor chose to send. No option, table, log, transient, user meta or file holds a visitor's tags, referrer, page or address.
+5. **Load its script on a page without a supported form that has one of our fields.** Pages without such a form get no script, style or markup of ours.
+6. **Change what a form plugin or the site does.** It never edits a form, a form plugin's setting or a stored entry, and never rewrites a link or the address bar.
+7. **Trust a value.** Tags, referrer and page come from the visitor and can be forged. They are cut to 200 characters, stripped of markup and control characters in the browser, and again on the server before the form plugin saves them. They are always printed escaped.
+8. **Fingerprint or track across sites.** No identifiers, no device signals, no tags passed to other domains.
+9. **Fill a field the owner did not name.** Only fields named as in F2 are touched.
+
+## 7. Scope
+
+All free. No settings page: the plugin works through the names the owner gives hidden form fields (STANDARDS design 13).
+
+| Capability | In v0.1 |
+| --- | --- |
+| Read `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` from the arrival address; the referrer's host (only when from another site); the first page's path (no query string) | yes |
+| Fill hidden fields named `utm_source` … `utm_content`, `perflead_referrer`, `perflead_first_page` (or in an element with the class `perflead-<name>`) | yes |
+| Contact Form 7 and Fluent Forms | yes |
+| WPForms | only if §15 item 1 is confirmed; else later |
+| Keep the tags for the browser tab's session after a consent signal (WP Consent API, category `statistics`) | yes |
+| Without a consent tool or signal: memory only, for the page view | yes |
+| Server-side cap and clean-up of our fields on submission (Contact Form 7, Fluent Forms) | yes |
+| Suggested privacy-policy text (`wp_add_privacy_policy_content`) | yes |
+| Admin screen, settings | none |
+
+**Not doing (v1), and why:**
+
+- Tags on pages with no form. The script loads only where a form with our fields renders (Must never 5), so a visitor who lands on a page without a form, and reaches the form on another page, is not captured. The tags reach the form only when the arrival page has the form, or after consent a form page earlier in the same tab visit. This is the cost of Must never 5; §15 item 3.
+- Cookies, first and last touch, `gclid` and other click ids, shortcodes, link rewriting, reports, order source, forms added by script after the page loads (pop-ups loaded later).
+
+## 8. User flows and acceptance criteria
+
+1. **F1, capture on arrival:** visitor opens `/offer/?utm_source=news&utm_medium=email&utm_campaign=spring`, a page with a form → script reads the tags → hidden fields fill.
+   - [ ] Given a page with a Contact Form 7 form containing `[hidden utm_source]`, when it is opened with `?utm_source=news`, then the field's value is `news`.
+   - [ ] Given the arrival address has no tags and an outside referrer `https://example.org/post?x=1`, when the page loads, then `perflead_referrer` is `example.org` (host only) and `perflead_first_page` is the page's path without its query string.
+   - [ ] Given the referrer is the site itself or empty, then `perflead_referrer` stays empty.
+   - [ ] Given a tag value of 500 characters or `<b>x</b>`, then the field holds at most 200 characters and no markup.
+   - [ ] Given a name that is not in our list (`?foo=1`), then nothing is read or filled.
+2. **F2, the owner names the fields:** owner adds hidden fields with the documented names → entries carry them.
+   - [ ] Given a Fluent Forms hidden field named `utm_campaign`, when the form is sent after F1, then the saved entry and its notification email hold the campaign.
+   - [ ] Given a form with none of our fields, then no script is enqueued for it (Must never 5) and the form is untouched.
+   - [ ] Given a WPForms form whose hidden field's container has the class `perflead-utm_source` (only if §15 item 1 confirms), then it is filled.
+3. **F3, server clean-up:** the visitor sends the form → our fields are capped before the form plugin saves them.
+   - [ ] Given a forged post with `utm_source` of 5,000 characters and markup, when it is submitted to a Contact Form 7 or Fluent Forms form, then the saved value is at most 200 characters with no markup.
+   - [ ] Given a post with a field that is not ours, then it is unchanged.
+4. **F4, consent:**
+   - [ ] Given the WP Consent API is not active, when F1 runs, then nothing is written to `sessionStorage`, `localStorage` or cookies, and the fields fill for that page view only.
+   - [ ] Given it is active and the visitor has not granted `statistics`, then the same holds.
+   - [ ] Given it is active and `statistics` is granted, when F1 runs, then the tags are saved in `sessionStorage` under one key, and on a second form page in the same tab with no tags in its address, the fields fill from storage. First-seen tags are kept: later arrivals in the same tab do not overwrite them.
+   - [ ] Given consent is granted after the page loaded (`wp_listen_for_consent_change`), then the held tags are saved from that moment.
+   - [ ] Given consent is withdrawn, then the stored key is removed.
+5. **F5, nothing else:**
+   - [ ] Given any page, then no cookie is set and no request to another host is made.
+   - [ ] Given a page without a form with our fields, then the page's HTML and requests are identical with the plugin active or inactive.
+   - [ ] Given a full-page cache, then the cached page contains the script tag, and the page is the same for every visitor.
+
+## 9. Design
+
+- **Components** (each one job):
+  1. `Plugin` (bootstrap): loads the rest, no work on other requests. Depends on none.
+  2. `Field_Names`: the list of names and the 200-character rule, shared by PHP and tested against the script. Depends on none.
+  3. `Form_Detector`: decides whether a rendered form has one of our fields. Depends on 2.
+  4. `Contact_Form_7_Adapter`: hooks CF7's render and posted-data filters. Depends on 3, 6.
+  5. `Fluent_Forms_Adapter`: the same for Fluent Forms. Depends on 3, 6.
+  6. `Submission_Cleaner`: caps and strips our fields in posted data. Depends on 2.
+  7. `Script_Loader`: enqueues the script once per page, in the footer, only when 3 says yes; adds the consent dependency only when the WP Consent API is active. Depends on 3.
+  8. `Capture.js · Tag_Reader`: reads the address and referrer, applies the cap. Depends on none.
+  9. `Capture.js · Consent_Gate`: answers "may we store?" from `wp_has_consent('statistics')` and the change event. Depends on none.
+  10. `Capture.js · Session_Store`: one `sessionStorage` key, first-seen wins, removed on withdrawal. Depends on 9.
+  11. `Capture.js · Field_Filler`: fills matching hidden fields on the page. Depends on 8, 10.
+  12. `Privacy_Text`: the suggested privacy-policy wording. Depends on none.
+  (WPForms adapter joins as component 13 if §15 item 1 confirms.)
+- **Data:** none on the server. No option, table, transient or file. In the browser: at most one `sessionStorage` key, `perflead`, holding the tags, after consent.
+
+| Setting / stored data | Where stored | Default | Removed on uninstall? |
+| --- | --- | --- | --- |
+| Tags, referrer host, first page path | the form entry (the form plugin's own storage), chosen by the visitor sending it; and `sessionStorage` key `perflead` after consent | not stored | Entry: with the form plugin's data; the browser key ends with the tab session |
+
+- **Hooks and REST:** no REST routes, no AJAX. Filters: `perflead_field_names` (add names), `perflead_max_length` (lower it only). The script fires the browser event `perflead:filled`.
+- **Admin UI:** none. Setup help is the readme.
+- **Component → flows map:**
+
+| Component (path) | Flows (§8) | Roles |
+| --- | --- | --- |
+| `src/Field_Names.php`, `src/Form_Detector.php` | F2, F5 | visitor (logged out), administrator (builds the form) |
+| `src/Adapters/*` | F2, F3 | visitor, administrator |
+| `src/Submission_Cleaner.php` | F3 | visitor |
+| `src/Script_Loader.php` | F2, F5 | visitor |
+| `assets/capture.js` (components 8 to 11) | F1, F4, F5 | visitor |
+| `src/Privacy_Text.php` | F5 | administrator |
+
+## 10. Performance budget
+
+| Context | Budget | How measured |
+| --- | --- | --- |
+| Front-end page without a form with our fields (active vs inactive) | +0 queries, 0 bytes of our code (PR gate) | QUALITY.md §5 |
+| Front-end page with such a form | one script file, no style, no request to another host; script at most 3 KB minified (our target; the developer confirms it is reachable) | build size check in CI |
+| The form submission request | +0 queries; cleaning adds under 1 ms | a test on that request |
+| Admin | no screen | none |
+| Background work | none | none |
+
+## 11. Compatibility
+
+- Versions: `research/PRODUCTION_PROFILE.md` floors and matrix.
+- Runs alongside: the conflict set; page caches (the script is in the cached page and works in the browser); WP Consent API and the consent tools that use it; Contact Form 7, Fluent Forms (WPForms if confirmed); and Forms to CRM, which sends our fields as ordinary mapped fields without needing us (and we do not need it).
+- Multisite: works per site; nothing is network-wide.
+- Block editor, classic editor, shortcodes: forms are placed by their own plugin's block or shortcode; nothing of ours to place. Widgets: same.
+- WooCommerce: no interaction in v0.1.
+- Pop-ups or tabs that add a form after load: not supported in v0.1.
+
+## 12. Tests that prove it
+
+| Pain # / flow # | Test (type, file) | Passes when |
+| --- | --- | --- |
+| F1 | JS unit, `tests/js/tag-reader.test.js`; Playwright `capture.spec.ts` | the F1 lines hold, including 500 characters, markup and unknown names |
+| F2, P3 | PHPUnit `Form_Detector_Test`; Playwright | script enqueued only for forms with our fields; forms and links unchanged |
+| F3 | PHPUnit `Submission_Cleaner_Test` on both adapters | forged posts are capped and clean |
+| F4, P2 | Playwright with the WP Consent API on and off; JS unit for the gate | storage written only after consent, removed on withdrawal, first-seen wins |
+| F5, Must never 1, 3, 4, 5 | Playwright: cookies empty, request log has only our own host, perf job active vs inactive; uninstall leftover scan finds nothing | zero cookies, zero other hosts, +0 queries and 0 bytes on other pages |
+| Must never 7 | PHPUnit and JS unit | output escaped; length cap |
+
+Edge cases to test: empty values; a tag with `%00` or a newline; a very long referrer; a referrer from the same site; the address with the same tag twice; consent tool that never sets a signal; a form builder that strips hidden fields; a cached page with a query string; a form on a page opened with no JavaScript (nothing happens, the form still works); multisite.
+
+## 13. Privacy, security and outside connections
+
+- **External requests:** none, ever. No telemetry.
+- **Personal data:** the plugin stores none on the server. The tags, referrer host and first page path are put in the form entry, which the site already stores under the form plugin's own retention, export and erase tools; the visitor chooses to send it. After consent, the tags are also kept in the visitor's browser for the tab session.
+- **Consent:** the plugin uses the WP Consent API (category `statistics`) when it is active. Whether storing campaign tags in the browser, or adding them to a form entry, needs consent in a given country has not been settled by a lawyer. The readme makes no compliance claim and says the site owner is responsible for their notice and consent tool. The suggested privacy-policy text says what is captured and where it goes.
+- **Security:** the values are visitor input: capped, stripped, escaped (Must never 7). No nonce or capability is needed because the plugin has no state-changing route.
+
+## 14. Install, upgrade, deactivate, uninstall
+
+Activate: nothing is created. Upgrade: nothing stored, nothing to migrate. Deactivate: the script stops loading; hidden fields stay as empty fields in the owner's forms. Uninstall: nothing to remove on the server; entries remain with the form plugin; a browser key ends with its tab session.
+
+## 15. Open questions
+
+1. **WPForms.** Can the owner name a hidden field or give its container a class `perflead-utm_source`, and which hook renders the form for detection? The developer confirms from the installed plugin; if not, WPForms is later.
+2. **Fluent Forms and Contact Form 7 hooks.** Confirm the render-time filters and the posted-data filters (`wpcf7_posted_data`; Fluent Forms' insert filter) from the installed plugins, and that a hidden field's name is settable. The developer.
+3. **Tags on a landing page with no form** (see §7). Left as designed; nothing to decide by the developer.
+4. **WP Consent API.** Confirm `wp_has_consent('statistics')` and the `wp_listen_for_consent_change` event, and whether a site with the plugin active but no banner reports consent as given or refused. The developer.
+5. **Script size.** Confirm 3 KB is reachable. The developer.
+
+## 16. Sources
+
+- HandL UTM Grabber / Tracker: https://wordpress.org/plugins/handl-utm-grabber/ (version 2.9.21, installs, rating, free features, cookies for 30 days, paid features; page read 2026-12-25). Reviews: https://wordpress.org/support/plugin/handl-utm-grabber/reviews/?filter=1 (titles, 2026-12-25).
+- UTM Tracker for Contact Form 7: https://wordpress.org/plugins/utm-tracker-for-contact-form-7/; Source & Medium Tracker for Contact Form 7: https://wordpress.org/plugins/source-medium-tracker-for-contact-form-7/; UTM Tracker for Gravity Forms: https://wordpress.org/plugins/utm-tracker-for-gravity-forms/ (installs, dates, ratings, WordPress.org API, 2026-12-25).
+- WP Consent API: https://wordpress.org/plugins/wp-consent-api/ (version 2.1.0, 300,000+ installs, five categories, `wp_has_consent`, `wp_listen_for_consent_change`; read 2026-12-25).
