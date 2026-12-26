@@ -44,7 +44,8 @@
 		let url;
 		try {
 			url = new URL( referrer );
-		} catch {
+			// eslint-disable-next-line no-unused-vars -- ES2017: no optional catch binding; the error is not needed here.
+		} catch ( ignored ) {
 			return '';
 		}
 		if ( url.protocol !== 'http:' && url.protocol !== 'https:' ) {
@@ -145,7 +146,8 @@
 				!! ( win.wp_consent_type || win.wp_fallback_consent_type ) &&
 				win.wp_has_consent( 'statistics' ) === true
 			);
-		} catch {
+			// eslint-disable-next-line no-unused-vars -- ES2017: no optional catch binding; the error is not needed here.
+		} catch ( ignored ) {
 			return false;
 		}
 	}
@@ -176,7 +178,8 @@
 				}
 			} );
 			return values;
-		} catch {
+			// eslint-disable-next-line no-unused-vars -- ES2017: no optional catch binding; the error is not needed here.
+		} catch ( ignored ) {
 			return null;
 		}
 	}
@@ -195,7 +198,8 @@
 			) {
 				storage.setItem( STORE_KEY, JSON.stringify( values ) );
 			}
-		} catch {
+			// eslint-disable-next-line no-unused-vars -- ES2017: no optional catch binding; the error is not needed here.
+		} catch ( ignored ) {
 			// Storage refused: memory only.
 		}
 	}
@@ -208,7 +212,8 @@
 	function remove( storage ) {
 		try {
 			storage.removeItem( STORE_KEY );
-		} catch {
+			// eslint-disable-next-line no-unused-vars -- ES2017: no optional catch binding; the error is not needed here.
+		} catch ( ignored ) {
 			// Storage refused: nothing to remove.
 		}
 	}
@@ -222,7 +227,8 @@
 	function storageOf( win ) {
 		try {
 			return win.sessionStorage;
-		} catch {
+			// eslint-disable-next-line no-unused-vars -- ES2017: no optional catch binding; the error is not needed here.
+		} catch ( ignored ) {
 			return undefined;
 		}
 	}
