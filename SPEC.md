@@ -233,7 +233,7 @@ Activate: nothing is created. Upgrade: nothing stored, nothing to migrate. Deact
    - Fluent Forms, posted data: the filter `fluentform/insert_response_data` (`$formData`, `$formId`, `$inputConfigs`), applied before the entry is inserted in `app/Services/Form/SubmissionHandlerService.php` (and in the older `app/Modules/Form/FormHandler.php`). The name: the Hidden field's name attribute in its settings.
 3. **Tags on a landing page with no form** (see §7). Left as designed; nothing to decide by the developer.
 4. **WP Consent API.** Settled 2026-12-25 from WP Consent API 2.1.0's source (`assets/js/wp-consent-api.js`, `inc/api-functions.php`; the developer confirms in the installed plugin with the Playwright issue). `wp_has_consent( category )` exists in the browser. `wp_set_consent()` dispatches `wp_listen_for_consent_change` on `document`, with `detail` an object keyed by category (`detail.statistics` is `'allow'` or `'deny'`). With no consent tool, `consent_api.consent_type` is `''` and `wp_has_consent()` returns **true** ("there's no consent management"). So the script treats consent as given only when `wp_has_consent` exists, a consent type is set (`wp_consent_type` or `wp_fallback_consent_type`) and `wp_has_consent( 'statistics' )` is true; a site with the API but no banner stores nothing, as when the API is absent (Must never 2; no compliance claim, §13).
-5. **Script size.** Confirm 3 KB is reachable. The developer.
+5. **Script size.** Settled 2026-12-26: `assets/js/capture.js` minifies to 2490 bytes with terser (`tests/size/capture-size.js`), under the 3,000-byte reading of 3 KB. `bin/check`'s `Script-size` step keeps it there.
 
 ## 16. Sources
 
