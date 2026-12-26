@@ -9,7 +9,9 @@ namespace Performant\LeadSource\Tests;
 
 use Performant\LeadSource\Adapters\Contact_Form_7_Adapter;
 use Performant\LeadSource\Plugin;
+use WP_REST_Request;
 use WP_UnitTestCase;
+use WPCF7_Submission;
 
 /**
  * Covers the bootstrap file.
@@ -38,11 +40,13 @@ class PluginLoadsTest extends WP_UnitTestCase {
 		$this->assertSame( 1, did_action( 'perflead_loaded' ) );
 	}
 
+	/**
+	 * The bootstrap's plugins_loaded already ran Plugin::boot(); this must not call it again.
+	 */
 	public function test_contact_form_7_filters_are_ours_after_boot() {
 		if ( ! defined( 'WPCF7_VERSION' ) ) {
 			$this->markTestSkipped( 'Contact Form 7 is not installed' );
 		}
-		Plugin::boot();
 		$this->assertNotFalse( has_filter( 'wpcf7_form_elements', array( Contact_Form_7_Adapter::class, 'on_render' ) ) );
 		$this->assertNotFalse( has_filter( 'wpcf7_posted_data', array( Contact_Form_7_Adapter::class, 'on_posted_data' ) ) );
 	}
@@ -51,9 +55,46 @@ class PluginLoadsTest extends WP_UnitTestCase {
 		if ( ! defined( 'WPCF7_VERSION' ) ) {
 			$this->markTestSkipped( 'Contact Form 7 is not installed' );
 		}
+		add_filter( 'filesystem_method', static fn() => 'direct' );
 		$lab    = require dirname( __DIR__ ) . '/fixtures/lead-forms.php';
 		$before = array( get_post( $lab['all'] )->post_content, get_post_meta( $lab['all'], '_form', true ) );
+
 		do_shortcode( '[contact-form-7 id="' . $lab['all'] . '"]' );
+		$response = $this->submit_all_fields( $lab['all'] );
+
+		$this->assertContains( $response->get_data()['status'], array( 'mail_sent', 'mail_failed' ) );
 		$this->assertSame( $before, array( get_post( $lab['all'] )->post_content, get_post_meta( $lab['all'], '_form', true ) ) );
+	}
+
+	/**
+	 * Submits the lab form through Contact Form 7's feedback route, as a visitor would.
+	 *
+	 * @param int $id The form id.
+	 * @return \WP_REST_Response
+	 */
+	private function submit_all_fields( $id ) {
+		$request = new WP_REST_Request( 'POST', '/contact-form-7/v1/contact-forms/' . $id . '/feedback' );
+		$request->set_header( 'Content-Type', 'multipart/form-data; boundary=x' );
+		$body  = array(
+			'_wpcf7_unit_tag' => 'wpcf7-f' . $id . '-p1-o1',
+			'your-name'       => 'A',
+			'your-email'      => 'a@example.com',
+			'utm_source'      => 'news',
+		);
+		$_POST = $body; // phpcs:ignore WordPress.Security.NonceVerification -- Contact Form 7 reads the superglobal.
+		$request->set_body_params( $body );
+
+		// Contact Form 7 marks a submission without a User-Agent as spam; a browser always sends one.
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (PHPUnit)';
+
+		// Contact Form 7 keeps one submission per request; start each one fresh.
+		$instance = new \ReflectionProperty( WPCF7_Submission::class, 'instance' );
+		$instance->setAccessible( true );
+		$instance->setValue( null, null );
+		$response = rest_do_request( $request );
+
+		unset( $_SERVER['HTTP_USER_AGENT'] );
+		$_POST = array();
+		return $response;
 	}
 }
