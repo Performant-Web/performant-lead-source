@@ -34,6 +34,11 @@ final class Plugin {
 
 		Script_Loader::register();
 
+		// Admin only, so a front-end request adds no hook (SPEC §10).
+		if ( is_admin() ) {
+			Privacy_Text::register();
+		}
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
