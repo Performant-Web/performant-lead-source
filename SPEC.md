@@ -62,7 +62,7 @@ Read 2026-12-25 from each plugin's own page and the WordPress.org API.
 | Captures `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | v0.1 | F1 |
 | Captures `gclid` | later (an advertising click id, not a campaign tag) | §7 |
 | Records the referrer and the landing page | v0.1: the referrer's host and the first page's path | F1 |
-| Fills Contact Form 7, WPForms, Fluent Forms and more | v0.1: Contact Form 7 and Fluent Forms; WPForms if §15 item 1 confirms; the rest later | F2 |
+| Fills Contact Form 7, WPForms, Fluent Forms and more | v0.1: Contact Form 7 and Fluent Forms; WPForms later (§15 item 1); the rest later | F2 |
 | Shortcodes that put values in forms and content | not doing in v0.1 (values go in the form's hidden fields; a shortcode would run on pages without a form) | §7 |
 | Pushes data to WooCommerce and CRM automations | not doing in v0.1; any plugin that sends entries sends our fields as ordinary fields | §7 |
 | Waits for marketing consent through the WP Consent API | v0.1, category `statistics` | F4 |
@@ -102,7 +102,7 @@ All free. No settings page: the plugin works through the names the owner gives h
 | Read `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` from the arrival address; the referrer's host (only when from another site); the first page's path (no query string) | yes |
 | Fill hidden fields named `utm_source` … `utm_content`, `perflead_referrer`, `perflead_first_page` (or in an element with the class `perflead-<name>`) | yes |
 | Contact Form 7 and Fluent Forms | yes |
-| WPForms | only if §15 item 1 is confirmed; else later |
+| WPForms | later (§15 item 1: its Hidden Field is Pro-only in Lite) |
 | Keep the tags for the browser tab's session after a consent signal (WP Consent API, category `statistics`) | yes |
 | Without a consent tool or signal: memory only, for the page view | yes |
 | Server-side cap and clean-up of our fields on submission (Contact Form 7, Fluent Forms) | yes |
@@ -125,7 +125,7 @@ All free. No settings page: the plugin works through the names the owner gives h
 2. **F2, the owner names the fields:** owner adds hidden fields with the documented names → entries carry them.
    - [ ] Given a Fluent Forms hidden field named `utm_campaign`, when the form is sent after F1, then the saved entry and its notification email hold the campaign.
    - [ ] Given a form with none of our fields, then no script is enqueued for it (Must never 5) and the form is untouched.
-   - [ ] Given a WPForms form whose hidden field's container has the class `perflead-utm_source` (only if §15 item 1 confirms), then it is filled.
+   - [ ] Given a WPForms form whose hidden field's container has the class `perflead-utm_source` (WPForms is later: §15 item 1), then it is filled.
 3. **F3, server clean-up:** the visitor sends the form → our fields are capped before the form plugin saves them.
    - [ ] Given a forged post with `utm_source` of 5,000 characters and markup, when it is submitted to a Contact Form 7 or Fluent Forms form, then the saved value is at most 200 characters with no markup.
    - [ ] Given a post with a field that is not ours, then it is unchanged.
@@ -155,7 +155,7 @@ All free. No settings page: the plugin works through the names the owner gives h
   10. `Capture.js · Session_Store`: one `sessionStorage` key, first-seen wins, removed on withdrawal. Depends on 9.
   11. `Capture.js · Field_Filler`: fills matching hidden fields on the page. Depends on 8, 10.
   12. `Privacy_Text`: the suggested privacy-policy wording. Depends on none.
-  (WPForms adapter joins as component 13 if §15 item 1 confirms.)
+  (A WPForms adapter is later, not v0.1: §15 item 1. No component 13 in v0.1.)
 - **Data:** none on the server. No option, table, transient or file. In the browser: at most one `sessionStorage` key, `perflead`, holding the tags, after consent.
 
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
@@ -188,7 +188,7 @@ All free. No settings page: the plugin works through the names the owner gives h
 ## 11. Compatibility
 
 - Versions: `research/PRODUCTION_PROFILE.md` floors and matrix.
-- Runs alongside: the conflict set; page caches (the script is in the cached page and works in the browser); WP Consent API and the consent tools that use it; Contact Form 7, Fluent Forms (WPForms if confirmed); and Forms to CRM, which sends our fields as ordinary mapped fields without needing us (and we do not need it).
+- Runs alongside: the conflict set; page caches (the script is in the cached page and works in the browser); WP Consent API and the consent tools that use it; Contact Form 7, Fluent Forms (WPForms later); and Forms to CRM, which sends our fields as ordinary mapped fields without needing us (and we do not need it).
 - Multisite: works per site; nothing is network-wide.
 - Block editor, classic editor, shortcodes: forms are placed by their own plugin's block or shortcode; nothing of ours to place. Widgets: same.
 - WooCommerce: no interaction in v0.1.
@@ -220,7 +220,11 @@ Activate: nothing is created. Upgrade: nothing stored, nothing to migrate. Deact
 
 ## 15. Open questions
 
-1. **WPForms.** Can the owner name a hidden field or give its container a class `perflead-utm_source`, and which hook renders the form for detection? The developer confirms from the installed plugin; if not, WPForms is later.
+1. **WPForms.** Settled 2026-12-26 from WPForms Lite 2.0.6 (the wordpress.org package; paths are inside it). Answer: WPForms is later, not v0.1. Reason: the free plugin has no usable hidden field.
+   - Hidden field: no. Lite registers the Hidden Field type (`src/Forms/Fields/Hidden/Field.php`), but it is Pro-only. `ProField::is_disabled_field()` (`src/Forms/Fields/Traits/ProField.php`) is true in Lite, and `ProField::filter_frontend_field_data()` returns an empty array, so the field is never rendered. The builder lists it as an upgrade item (`src/Admin/Education/Fields.php`).
+   - Name or container class: the input name is always `wpforms[fields][<id>]` (`src/Frontend/Frontend.php`, `Frontend::get_field_properties()`), so the owner cannot name it. A CSS class on the container is possible: the field's "CSS Classes" option (`css`, `includes/fields/class-base.php`) is added to the `wpforms-field` container in `Frontend::get_field_attributes()` (`src/Frontend/Frontend.php`). On a Lite form that is a visible field (for example Single Line Text), not a hidden one.
+   - Detection hook: the filter `wpforms_frontend_form_data` (`Frontend::output()`, `src/Frontend/Frontend.php`) gives the form data, with `fields` and their `css`, while the form renders. The action `wpforms_frontend_output` gives the same data.
+   - Posted data: the filter `wpforms_process_filter` (`WPForms_Process::process()`, `includes/class-process.php`) gives the validated fields, keyed by field id with `value`, before the entry is saved and before the notification emails are sent.
 2. **Fluent Forms and Contact Form 7 hooks.** Settled 2026-12-25 from Contact Form 7 6.2.6 and Fluent Forms 7.0.1 (wordpress.org packages); every line below matches the source.
    - Contact Form 7, render: the filter `wpcf7_form_elements`, applied in `WPCF7_ContactForm::form_elements()` (`includes/contact-form.php`) while the form renders; `WPCF7_ContactForm::get_current()` gives the form and `scan_form_tags( array( 'type' => 'hidden' ) )` lists its hidden fields.
    - Contact Form 7, posted data: the filter `wpcf7_posted_data` (array of name => value), applied in `WPCF7_Submission::setup_posted_data()` (`includes/submission.php`), which `proceed()` calls before `validate()`, mail and any storage.
