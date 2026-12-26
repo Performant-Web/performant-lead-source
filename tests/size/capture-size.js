@@ -9,6 +9,9 @@
 
 const fs = require( 'fs' );
 const path = require( 'path' );
+// terser is not declared in package.json: it comes with @wordpress/scripts, so this check
+// uses that copy and adds no dependency. If it goes missing, the require below throws and
+// the step fails loudly (non-zero exit) rather than passing silently.
 const { minify } = require( 'terser' );
 
 const BUDGET_BYTES = 3000;
