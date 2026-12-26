@@ -347,6 +347,19 @@ check_budget() {
 	fi
 }
 
+# SPEC §10: the front-end script at most 3 KB minified (tests/size/capture-size.js
+# minifies it with terser and fails over 3000 bytes).
+check_size() {
+	local line
+	step size size.log "node tests/size/capture-size.js"
+	line="$(tail -n1 "$LOGS/size.log")"
+	if [ "$STATUS" = 0 ]; then
+		report PASS Script-size "${line#PASS }" "$SECS"
+	else
+		report FAIL Script-size "SPEC §10, 3 KB minified: ${line#FAIL }" "$SECS"
+	fi
+}
+
 # Plugin Check on the distributable, as CI's plugin-check job runs it
 # (wordpress/plugin-check-action): the repo minus .distignore, active in place
 # of the dev copy, with Plugin Check's CLI. Errors fail, warnings only count.
@@ -463,6 +476,7 @@ main() {
 		check_phpunit "PHPUnit" phpunit.log ""
 		check_phpunit "PHPUnit multisite" phpunit-multisite.log "WP_MULTISITE=1"
 		check_budget
+		check_size
 		check_plugin_check
 		if [ "$MODE" = gate ]; then check_e2e_changed; else check_e2e; fi
 	else
@@ -478,6 +492,7 @@ main() {
 		if [ ${#analysable[@]} -gt 0 ]; then check_phpstan "${analysable[@]}"; else skip PHPStan "no changed files in its paths"; fi
 		mapfile -t js < <(printf '%s\n' "${changed[@]}" | grep -E '^assets/js/.*\.js$' || true)
 		if [ ${#js[@]} -gt 0 ]; then check_eslint "${js[@]}"; else skip ESLint "no changed JS files"; fi
+		if printf '%s\n' "${changed[@]}" | grep -qx 'assets/js/capture.js'; then check_size; else skip Script-size "capture.js not changed"; fi
 		if grep -qE '^(assets/js/|tests/js/)' <<<"$(printf '%s\n' "${changed[@]}")"; then check_jsunit; else skip "JS unit" "no changed JS files"; fi
 
 		if [ ${#php[@]} -eq 0 ]; then
