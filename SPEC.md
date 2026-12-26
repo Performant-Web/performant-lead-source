@@ -7,7 +7,7 @@
 | Slug | `performant-lead-source` (free on WordPress.org: yes, checked 2026-12-25) |
 | Status | draft |
 | Category | business-sites |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-lead-source.md` |
 | Taste and defaults | factory [`design-guidance.md`](https://github.com/Performant-Web/factory/blob/main/design-guidance.md) |
@@ -68,6 +68,7 @@ Read 2026-12-25 from each plugin's own page and the WordPress.org API.
 | Waits for marketing consent through the WP Consent API | v0.1, category `statistics` | F4 |
 | Append UTM tags to all links | not doing: it rewrites the site's links (P3) | §6 |
 | Cookies for 30 days | not doing: never a cookie (Must never 1) | §6 |
+| Fills WPForms (v0.1 says later) | **v0.2**: WPForms Lite, through a text field whose container has a `perflead-<name>` class; capture and fill F6, clean-up F7 | F6, F7 |
 
 ## 5. Search keywords
 
@@ -114,6 +115,19 @@ All free. No settings page: the plugin works through the names the owner gives h
 - Tags on pages with no form. The script loads only where a form with our fields renders (Must never 5), so a visitor who lands on a page without a form, and reaches the form on another page, is not captured. The tags reach the form only when the arrival page has the form, or after consent a form page earlier in the same tab visit. This is the cost of Must never 5; §15 item 3.
 - Cookies, first and last touch, `gclid` and other click ids, shortcodes, link rewriting, reports, order source, forms added by script after the page loads (pop-ups loaded later).
 
+### Scope of v0.2
+
+Written 2026-12-26 from every line above that says **later**. Still free, still no settings page. v0.1 text above is unchanged.
+
+| Capability | In v0.2 |
+| --- | --- |
+| WPForms (Lite and above): fill a field whose container has the class `perflead-<name>` (§15 item 1) | **v0.2**, F6 |
+| Server-side cap and clean-up of our fields on submission for WPForms | **v0.2**, F7 |
+| `gclid` and other click ids | not in v0.2: waiting for Mike (PR "Decisions for Mike") |
+| Form plugins beyond the three named | not in v0.2: no source facts yet (§15 item 6) |
+
+Still not doing, as above: cookies, shortcodes, link rewriting, reports, order source, forms added after load.
+
 ## 8. User flows and acceptance criteria
 
 1. **F1, capture on arrival:** visitor opens `/offer/?utm_source=news&utm_medium=email&utm_campaign=spring`, a page with a form → script reads the tags → hidden fields fill.
@@ -139,6 +153,18 @@ All free. No settings page: the plugin works through the names the owner gives h
    - [ ] Given any page, then no cookie is set and no request to another host is made.
    - [ ] Given a page without a form with our fields, then the page's HTML and requests are identical with the plugin active or inactive.
    - [ ] Given a full-page cache, then the cached page contains the script tag, and the page is the same for every visitor.
+6. **F6, WPForms capture and fill (v0.2):** the owner adds a Single Line Text field to a WPForms form and puts `perflead-utm_source` (any name in F2's list) in its "CSS Classes" option → the field fills.
+   - [ ] Given a WPForms form with a text field whose container has the class `perflead-utm_source`, when the page is opened with `?utm_source=news`, then that text input's value is `news` and `perflead:filled` fires.
+   - [ ] Given a WPForms form with none of our classes, then no script is enqueued and the form is untouched (Must never 5, 6).
+   - [ ] Given a class that names something not in our list (`perflead-foo`), then nothing is filled (Must never 9).
+   - [ ] Given a container with the class but holding no text input (a checkbox or a dropdown), then it is left alone.
+   - [ ] Given WPForms is not active, then the adapter does nothing and the plugin makes no error or notice (empty state).
+   - [ ] Given a visitor who is logged out, then it works the same (permission state: no role is needed; nothing is stored).
+   - [ ] Given a field the visitor edits by hand after the fill, then their text is sent, not ours.
+7. **F7, WPForms server clean-up (v0.2):**
+   - [ ] Given a forged post where the field with our class holds 5,000 characters and markup, when WPForms processes it, then the saved value and the notification email hold at most 200 characters and no markup.
+   - [ ] Given a field without our class, then it is unchanged.
+   - [ ] Given the cleaner fails on a malformed field list (error state), then the post goes on unchanged and nothing is logged.
 
 ## 9. Design
 
@@ -156,6 +182,7 @@ All free. No settings page: the plugin works through the names the owner gives h
   11. `Capture.js · Field_Filler`: fills matching hidden fields on the page. Depends on 8, 10.
   12. `Privacy_Text`: the suggested privacy-policy wording. Depends on none.
   (A WPForms adapter is later, not v0.1: §15 item 1. No component 13 in v0.1.)
+  13. **(v0.2)** `WPForms_Adapter`: hooks `wpforms_frontend_form_data` to tell `Form_Detector` that a form has one of our classes, and `wpforms_process_filter` to pass its fields to `Submission_Cleaner` (§15 item 1). Depends on 3, 6. Component 11 also learns to fill a text input inside a `perflead-<name>` container (v0.1 fills hidden inputs only).
 - **Data:** none on the server. No option, table, transient or file. In the browser: at most one `sessionStorage` key, `perflead`, holding the tags, after consent.
 
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
@@ -174,6 +201,7 @@ All free. No settings page: the plugin works through the names the owner gives h
 | `src/Script_Loader.php` | F2, F5 | visitor |
 | `assets/js/capture.js` (components 8 to 11) | F1, F4, F5 | visitor |
 | `src/Privacy_Text.php` | F5 | administrator |
+| `src/Adapters/WPForms_Adapter.php` (v0.2) | F6, F7 | visitor, administrator |
 
 ## 10. Performance budget
 
@@ -184,6 +212,8 @@ All free. No settings page: the plugin works through the names the owner gives h
 | The form submission request | +0 queries; cleaning adds under 1 ms | a test on that request |
 | Admin | no screen | none |
 | Background work | none | none |
+| v0.2: front-end page with a WPForms form with our class | same as any form with our fields: one script, no style, no other host, still at most 3 KB minified including the text-input fill | build size check in CI |
+| v0.2: a page load with WPForms active and no form with our class | +0 queries, 0 bytes (the adapter's hook only reads the form data WPForms already holds) | QUALITY.md §5 |
 
 ## 11. Compatibility
 
@@ -192,6 +222,7 @@ All free. No settings page: the plugin works through the names the owner gives h
 - Multisite: works per site; nothing is network-wide.
 - Block editor, classic editor, shortcodes: forms are placed by their own plugin's block or shortcode; nothing of ours to place. Widgets: same.
 - WooCommerce: no interaction in v0.1.
+- v0.2: WPForms works through its container class only (its Hidden Field is Pro-only in Lite); the free Lite plugin is the one tested.
 - Pop-ups or tabs that add a form after load: not supported in v0.1.
 
 ## 12. Tests that prove it
@@ -204,6 +235,8 @@ All free. No settings page: the plugin works through the names the owner gives h
 | F4, P2 | Playwright with the WP Consent API on and off; JS unit for the gate | storage written only after consent, removed on withdrawal, first-seen wins |
 | F5, Must never 1, 3, 4, 5 | Playwright: cookies empty, request log has only our own host, perf job active vs inactive; uninstall leftover scan finds nothing | zero cookies, zero other hosts, +0 queries and 0 bytes on other pages |
 | Must never 7 | PHPUnit and JS unit | output escaped; length cap |
+| F6 (v0.2) | PHPUnit `WPForms_Adapter_Test` and `Form_Detector_Test` with WPForms form data; JS unit for the text-input fill; Playwright `wpforms.spec.ts` with WPForms Lite | the F6 lines hold; no script on other forms; unknown class ignored; checkbox left alone |
+| F7 (v0.2) | PHPUnit `Submission_Cleaner_Test` through the WPForms adapter | forged posts are capped and clean; other fields unchanged; a malformed list passes through |
 
 Edge cases to test: empty values; a tag with `%00` or a newline; a very long referrer; a referrer from the same site; the address with the same tag twice; consent tool that never sets a signal; a form builder that strips hidden fields; a cached page with a query string; a form on a page opened with no JavaScript (nothing happens, the form still works); multisite.
 
@@ -234,6 +267,8 @@ Activate: nothing is created. Upgrade: nothing stored, nothing to migrate. Deact
 3. **Tags on a landing page with no form** (see §7). Left as designed; nothing to decide by the developer.
 4. **WP Consent API.** Settled 2026-12-25 from WP Consent API 2.1.0's source (`assets/js/wp-consent-api.js`, `inc/api-functions.php`; the developer confirms in the installed plugin with the Playwright issue). `wp_has_consent( category )` exists in the browser. `wp_set_consent()` dispatches `wp_listen_for_consent_change` on `document`, with `detail` an object keyed by category (`detail.statistics` is `'allow'` or `'deny'`). With no consent tool, `consent_api.consent_type` is `''` and `wp_has_consent()` returns **true** ("there's no consent management"). So the script treats consent as given only when `wp_has_consent` exists, a consent type is set (`wp_consent_type` or `wp_fallback_consent_type`) and `wp_has_consent( 'statistics' )` is true; a site with the API but no banner stores nothing, as when the API is absent (Must never 2; no compliance claim, §13).
 5. **Script size.** Settled 2026-12-26: `assets/js/capture.js` minifies to 2490 bytes with terser (`tests/size/capture-size.js`), under the 3,000-byte reading of 3 KB. `bin/check`'s `Script-size` step keeps it there.
+6. **(v0.2) Other form plugins and `gclid`.** Open. No facts about other form plugins' hooks are in this file, and none are written from memory. Before any is added, read its source as item 2 did. `gclid` is held for Mike (is a click id an "identifier" under Must never 8?).
+7. **(v0.2) WPForms Pro.** Its Hidden Field is not rendered in Lite; whether Pro's hidden field takes the same class route is not read yet. The class route is the only one specified.
 
 ## 16. Sources
 
