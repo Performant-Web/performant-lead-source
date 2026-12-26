@@ -54,13 +54,22 @@ class Contact_Form_7_Adapter_Test extends WP_UnitTestCase {
 		remove_filter( 'wpcf7_posted_data', array( Contact_Form_7_Adapter::class, 'on_posted_data' ) );
 	}
 
+	/**
+	 * Puts the adapter's filters back after unhook(), with the same callbacks Contact_Form_7_Adapter::register() adds.
+	 * Not register() itself: the boot test checks that Plugin::boot() wires them, so the tests must not do it for it.
+	 */
+	private function rehook() {
+		add_filter( 'wpcf7_form_elements', array( Contact_Form_7_Adapter::class, 'on_render' ) );
+		add_filter( 'wpcf7_posted_data', array( Contact_Form_7_Adapter::class, 'on_posted_data' ) );
+	}
+
 	public function test_the_all_fields_form_is_detected_and_its_html_is_unchanged() {
 		$with = $this->render( $this->lab['all'] );
 		$this->assertTrue( Form_Detector::found() );
 
 		$this->unhook();
 		$without = $this->render( $this->lab['all'] );
-		Contact_Form_7_Adapter::register();
+		$this->rehook();
 
 		$this->assertSame( $this->strip_unit( $without ), $this->strip_unit( $with ) );
 	}
@@ -120,7 +129,7 @@ class Contact_Form_7_Adapter_Test extends WP_UnitTestCase {
 		list( , $on ) = $this->submit();
 		$this->unhook();
 		list( , $off ) = $this->submit();
-		Contact_Form_7_Adapter::register();
+		$this->rehook();
 		$this->assertSame( $off, $on );
 	}
 }
