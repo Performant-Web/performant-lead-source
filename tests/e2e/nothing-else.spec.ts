@@ -1,5 +1,5 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
-import type { APIRequestContext, Browser } from '@playwright/test';
+import type { APIRequestContext, Browser, Locator, Page } from '@playwright/test';
 import { wpCli } from './utils/debug-log';
 import { setPluginStatus } from './utils/main-flow';
 
@@ -16,6 +16,23 @@ async function html( request: APIRequestContext, path: string, headers: Record< 
 	return response.text();
 }
 
+/**
+ * Something each page renders once it is ready, so a test waits for the page itself rather than for
+ * a quiet network. The home page lists its one post; the lab pages show their own text or fields.
+ */
+function renderedMarker( page: Page, path: string ): Locator {
+	if ( path === '/' ) {
+		return page.getByRole( 'heading', { name: 'Hello world!' } ).first();
+	}
+	if ( path === '/lab-plain/' ) {
+		return page.getByText( 'Text only, no form.' );
+	}
+	if ( path === '/lab-no-fields/' ) {
+		return page.locator( 'input[name="your-name"]' );
+	}
+	return page.locator( 'input[name="perflead_first_page"]' );
+}
+
 /** Every URL the browser asks for while loading the page in a fresh logged-out context. */
 async function requestedUrls( browser: Browser, baseURL: string, path: string ): Promise< string[] > {
 	const context = await browser.newContext( { baseURL, storageState: LOGGED_OUT } );
@@ -25,7 +42,8 @@ async function requestedUrls( browser: Browser, baseURL: string, path: string ):
 		// The one normalisation: a blob: URL's id is a new random UUID on every load, with or without
 		// the plugin (core's emoji loader makes one for its worker), so only its origin is compared.
 		page.on( 'request', ( request ) => urls.add( request.url().replace( /^(blob:[^/]+\/\/[^/]+\/).+$/, '$1…' ) ) );
-		await page.goto( path, { waitUntil: 'networkidle' } );
+		await page.goto( path );
+		await expect( renderedMarker( page, path ) ).toBeAttached();
 		return [ ...urls ].sort();
 	} finally {
 		await context.close();
@@ -94,7 +112,8 @@ test.describe( 'nothing else (F5)', () => {
 				}
 			} );
 			for ( const path of [ ...WITHOUT_OUR_FORM, '/lab-form/?utm_source=news', '/lab-form-2/' ] ) {
-				await page.goto( path, { waitUntil: 'networkidle' } );
+				await page.goto( path );
+				await expect( renderedMarker( page, path ) ).toBeAttached();
 			}
 			await expect( page.locator( 'input[name="perflead_first_page"]' ) ).toHaveValue( '/lab-form-2/' );
 
