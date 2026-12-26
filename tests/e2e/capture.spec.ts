@@ -99,4 +99,31 @@ test.describe( 'capture.js on the lab form', () => {
 		expect( [ 'mail_sent', 'mail_failed' ] ).toContain( body.status );
 		expect( posted ).toMatch( /name="utm_source"\r?\n\r?\nnews/ );
 	} );
+
+	// SPEC §12: with JavaScript off, capture.js never runs, and the form must still work. Contact Form 7
+	// 6.2.6 maps mail_sent to the form class `sent` and mail_failed to `failed` (includes/contact-form.php,
+	// lines 691-696). Mail may fail in the lab, so either class proves Contact Form 7 accepted the post.
+	test( 'with JavaScript off the form still submits through Contact Form 7', async ( { browser, baseURL } ) => {
+		const context = await browser.newContext( {
+			baseURL,
+			javaScriptEnabled: false,
+			storageState: { cookies: [], origins: [] },
+		} );
+		try {
+			const page = await context.newPage();
+			await page.goto( '/lab-form/?utm_source=news' );
+			await page.fill( 'input[name="your-name"]', 'Pat' );
+			await page.fill( 'input[name="your-email"]', 'pat@example.com' );
+			await page.fill( 'textarea[name="your-message"]', 'Hello' );
+
+			const [ response ] = await Promise.all( [
+				page.waitForResponse( ( r ) => r.request().method() === 'POST' ),
+				page.click( 'form.wpcf7-form input[type="submit"]' ),
+			] );
+			expect( response.status() ).toBe( 200 );
+			await expect( page.locator( 'form.wpcf7-form' ) ).toHaveClass( /\b(sent|failed)\b/ );
+		} finally {
+			await context.close();
+		}
+	} );
 } );
