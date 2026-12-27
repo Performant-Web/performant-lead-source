@@ -7,6 +7,8 @@
 
 namespace Performant\LeadSource\Tests;
 
+use Performant\LeadSource\Adapters\WPForms_Adapter;
+use Performant\LeadSource\Plugin;
 use Performant\LeadSource\Submission_Cleaner;
 use WP_UnitTestCase;
 
@@ -128,5 +130,115 @@ class Submission_Cleaner_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertLessThan( 1000000, $fastest, 'Cleaning seven 5,000-character fields took 1 ms or more.' );
+	}
+
+	/**
+	 * Submits the WPForms all-fields lab form through WPForms' own processing.
+	 *
+	 * Lite stores no entries: what it would save is read from `wpforms_process_entry_save`, and what the
+	 * notification is built from from `wpforms_entry_email_data`; both get the fields after `wpforms_process_filter`.
+	 *
+	 * @param int $form_id The lab form id.
+	 * @return array The saved fields, the emailed fields, and the queries the submission ran.
+	 */
+	private function wpforms_submit( $form_id ) {
+		$saved   = null;
+		$emailed = null;
+		$save    = static function ( $fields ) use ( &$saved ) {
+			$saved = $fields;
+		};
+		$email   = static function ( $fields ) use ( &$emailed ) {
+			$emailed = $fields;
+			return $fields;
+		};
+		// A test has no AJAX request or browser token: take WPForms' anti-spam out of the way, nothing else.
+		$no_ajax = static function ( $form_data ) {
+			$form_data['settings']['ajax_submit'] = '0';
+			unset( $form_data['settings']['antispam'], $form_data['settings']['antispam_v3'] );
+			return $form_data;
+		};
+		add_action( 'wpforms_process_entry_save', $save, PHP_INT_MAX );
+		add_filter( 'wpforms_entry_email_data', $email, PHP_INT_MAX );
+		add_filter( 'wpforms_process_before_form_data', $no_ajax );
+		add_filter( 'wpforms_process_bypass_captcha', '__return_true' );
+		add_filter( 'wpforms_process_anti_spam_honeypot_bypass', '__return_true' );
+
+		$values = array(
+			0  => 'Ann',
+			1  => 'ann@example.com',
+			2  => '<b>hello</b>',
+			3  => str_repeat( 'a', 5000 ) . '<b>x</b>',
+			11 => '<b>' . str_repeat( 'f', 300 ) . '</b>',
+		);
+
+		$queries = get_num_queries();
+		$process = wpforms()->obj( 'process' );
+		$process->process(
+			array(
+				'id'     => $form_id,
+				'fields' => $values,
+			)
+		);
+		$used = get_num_queries() - $queries;
+
+		remove_action( 'wpforms_process_entry_save', $save, PHP_INT_MAX );
+		remove_filter( 'wpforms_entry_email_data', $email, PHP_INT_MAX );
+		remove_filter( 'wpforms_process_before_form_data', $no_ajax );
+		remove_filter( 'wpforms_process_bypass_captcha', '__return_true' );
+		remove_filter( 'wpforms_process_anti_spam_honeypot_bypass', '__return_true' );
+
+		$this->assertSame( array(), $process->errors, 'WPForms rejected the submission' );
+		return array( $saved, $emailed, $used );
+	}
+
+	/**
+	 * Boots the plugin and returns the WPForms all-fields lab form id, or skips without WPForms.
+	 *
+	 * @return int
+	 */
+	private function wpforms_form() {
+		if ( ! defined( 'WPFORMS_VERSION' ) ) {
+			$this->markTestSkipped( 'WPForms is not installed' );
+		}
+		Plugin::boot();
+		$lab = require dirname( __DIR__ ) . '/fixtures/lead-forms.php';
+		return $lab['wpforms_all'];
+	}
+
+	public function test_a_forged_wpforms_submission_is_capped_in_the_entry_and_the_email() {
+		$form_id = $this->wpforms_form();
+
+		list( $saved, $emailed ) = $this->wpforms_submit( $form_id );
+
+		remove_filter( 'wpforms_process_filter', array( WPForms_Adapter::class, 'on_process' ), 10 );
+		list( $plain ) = $this->wpforms_submit( $form_id );
+		add_filter( 'wpforms_process_filter', array( WPForms_Adapter::class, 'on_process' ), 10, 3 );
+
+		$places = array(
+			'entry' => $saved,
+			'email' => $emailed,
+		);
+		foreach ( $places as $where => $fields ) {
+			$this->assertIsArray( $fields, "WPForms did not reach the $where" );
+			$this->assertLessThanOrEqual( 200, mb_strlen( $fields[3]['value'] ), "utm_source in the $where" );
+			$this->assertStringNotContainsString( '<', $fields[3]['value'], "utm_source in the $where" );
+			// WPForms formats message and perflead-foo itself; ours must leave them as they come out without our hook.
+			$this->assertSame( $plain[2], $fields[2], "message in the $where" );
+			$this->assertSame( $plain[11], $fields[11], "perflead-foo in the $where" );
+		}
+
+		$this->assertNotFalse( has_filter( 'wpforms_process_filter', array( WPForms_Adapter::class, 'on_process' ) ), 'Plugin::boot() did not add the WPForms process filter' );
+	}
+
+	public function test_a_wpforms_submission_adds_no_query_of_ours() {
+		$form_id = $this->wpforms_form();
+		$this->wpforms_submit( $form_id ); // Warm the caches.
+		list( , , $on ) = $this->wpforms_submit( $form_id );
+
+		remove_filter( 'wpforms_process_filter', array( WPForms_Adapter::class, 'on_process' ), 10 );
+		list( , , $off ) = $this->wpforms_submit( $form_id );
+		add_filter( 'wpforms_process_filter', array( WPForms_Adapter::class, 'on_process' ), 10, 3 );
+
+		$this->assertSame( $off, $on );
 	}
 }
