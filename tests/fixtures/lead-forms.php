@@ -77,6 +77,7 @@ if ( ! function_exists( 'perflead_lab_find_post' ) ) {
 		$attributes = array(
 			'name'  => $name,
 			'value' => '',
+			'class' => '',
 		);
 		if ( $type ) {
 			$attributes['type'] = $type;

@@ -8,6 +8,7 @@
 namespace Performant\LeadSource\Tests;
 
 use Performant\LeadSource\Adapters\Contact_Form_7_Adapter;
+use Performant\LeadSource\Adapters\Fluent_Forms_Adapter;
 use Performant\LeadSource\Plugin;
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -49,6 +50,34 @@ class PluginLoadsTest extends WP_UnitTestCase {
 		}
 		$this->assertNotFalse( has_filter( 'wpcf7_form_elements', array( Contact_Form_7_Adapter::class, 'on_render' ) ) );
 		$this->assertNotFalse( has_filter( 'wpcf7_posted_data', array( Contact_Form_7_Adapter::class, 'on_posted_data' ) ) );
+	}
+
+	public function test_fluent_forms_hooks_are_ours_after_boot() {
+		if ( ! defined( 'FLUENTFORM_VERSION' ) ) {
+			$this->markTestSkipped( 'Fluent Forms is not installed' );
+		}
+		$this->assertNotFalse( has_action( 'fluentform/before_form_render', array( Fluent_Forms_Adapter::class, 'on_render' ) ) );
+		$this->assertNotFalse( has_filter( 'fluentform/insert_response_data', array( Fluent_Forms_Adapter::class, 'on_posted_data' ) ) );
+	}
+
+	public function test_the_fluent_form_is_unchanged_after_render_and_submit() {
+		if ( ! defined( 'FLUENTFORM_VERSION' ) ) {
+			$this->markTestSkipped( 'Fluent Forms is not installed' );
+		}
+		$lab    = require dirname( __DIR__ ) . '/fixtures/lead-forms.php';
+		$before = \FluentForm\App\Models\Form::find( $lab['fluent_all'] )->form_fields;
+
+		do_shortcode( '[fluentform id="' . $lab['fluent_all'] . '"]' );
+		( new \FluentForm\App\Services\Form\SubmissionHandlerService() )->handleSubmission(
+			array(
+				'name'       => 'A',
+				'email'      => 'a@example.com',
+				'utm_source' => 'news',
+			),
+			$lab['fluent_all']
+		);
+
+		$this->assertSame( $before, \FluentForm\App\Models\Form::find( $lab['fluent_all'] )->form_fields );
 	}
 
 	public function test_the_stored_form_is_unchanged_after_render_and_submit() {
