@@ -92,9 +92,10 @@
 
 	/**
 	 * Put each value into the hidden inputs named for it: `name="<name>"`, or inside an
-	 * element with the class `perflead-<name>`, in a form. Only names in `config.names`
-	 * are used, and a name with no value leaves its inputs as they are, so an owner's
-	 * default stays when nothing arrived.
+	 * element with the class `perflead-<name>`, in a form; also an empty text input inside
+	 * such an element (WPForms, F6). Only names in `config.names` are used, and a name
+	 * with no value leaves its inputs as they are, so an owner's default stays when
+	 * nothing arrived.
 	 *
 	 * @param {Object} root   Needs `querySelectorAll`.
 	 * @param {Object} values Cleaned values from readTags, keyed by name.
@@ -117,6 +118,12 @@
 				...root.querySelectorAll(
 					`form .perflead-${ name } input[type="hidden"]`
 				),
+				// A text input only when empty, so a visitor's edit or an owner's default stays.
+				...[
+					...root.querySelectorAll(
+						`form .perflead-${ name } input[type="text"]`
+					),
+				].filter( ( input ) => input.value === '' ),
 			];
 			// A property write, never HTML, so a value cannot inject markup.
 			inputs.forEach( ( input ) => {

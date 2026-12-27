@@ -78,6 +78,86 @@ test( 'a value containing markup is set as text on the value property only', () 
 	assert.equal( 'innerHTML' in input, false );
 } );
 
+// A fake document that answers the two selector shapes fill() uses, against fake elements:
+// `form <tag>[type="t"][name="n"]` and `form .<class> <tag>[type="t"]`. Each element
+// says whether it is in a form, its tag, type, name and the class of its container.
+function fakeDom( elements ) {
+	const shapes = [
+		/^form (\w+)\[type="(\w+)"\]\[name="([\w-]+)"\]$/,
+		/^form \.([\w-]+) (\w+)\[type="(\w+)"\]$/,
+	];
+	return {
+		querySelectorAll( selector ) {
+			const named = selector.match( shapes[ 0 ] );
+			if ( named ) {
+				return elements.filter( ( el ) => el.inForm && el.tag === named[ 1 ] && el.type === named[ 2 ] && el.name === named[ 3 ] );
+			}
+			const inClass = selector.match( shapes[ 1 ] );
+			if ( inClass ) {
+				return elements.filter( ( el ) => el.inForm && el.container === inClass[ 1 ] && el.tag === inClass[ 2 ] && el.type === inClass[ 3 ] );
+			}
+			throw new Error( `unexpected selector ${ selector }` );
+		},
+	};
+}
+
+function element( props ) {
+	return { inForm: true, tag: 'input', type: 'text', name: '', container: '', value: '', ...props };
+}
+
+test( 'F6: a text input inside a perflead-utm_source container gets the value', () => {
+	const text = element( { container: 'perflead-utm_source' } );
+	const filled = fill( fakeDom( [ text ] ), { utm_source: 'news' }, config );
+	assert.equal( text.value, 'news' );
+	assert.deepEqual( filled, [ 'utm_source' ] );
+} );
+
+test( 'F6: a checkbox and a select in the container are left alone', () => {
+	const checkbox = element( { container: 'perflead-utm_source', type: 'checkbox', value: 'on' } );
+	const select = element( { container: 'perflead-utm_source', tag: 'select', type: 'select-one', value: 'a' } );
+	const filled = fill( fakeDom( [ checkbox, select ] ), { utm_source: 'news' }, config );
+	assert.equal( checkbox.value, 'on' );
+	assert.equal( select.value, 'a' );
+	assert.deepEqual( filled, [] );
+} );
+
+test( 'F6: a text input in a perflead-foo container is not filled (Must never 9)', () => {
+	const text = element( { container: 'perflead-foo' } );
+	const filled = fill( fakeDom( [ text ] ), { utm_source: 'news', foo: 'x' }, config );
+	assert.equal( text.value, '' );
+	assert.deepEqual( filled, [] );
+} );
+
+test( 'F6: a text input that already holds a value keeps it (hand edits win)', () => {
+	const text = element( { container: 'perflead-utm_source', value: 'typed' } );
+	fill( fakeDom( [ text ] ), { utm_source: 'news' }, config );
+	assert.equal( text.value, 'typed' );
+} );
+
+test( 'F6: a text input named utm_source outside any perflead- container is not filled', () => {
+	const text = element( { name: 'utm_source' } );
+	const filled = fill( fakeDom( [ text ] ), { utm_source: 'news' }, config );
+	assert.equal( text.value, '' );
+	assert.deepEqual( filled, [] );
+} );
+
+test( 'F6: hidden and text inputs for one name are reported once', () => {
+	const hidden = element( { type: 'hidden', name: 'utm_source' } );
+	const text = element( { container: 'perflead-utm_source' } );
+	const filled = fill( fakeDom( [ hidden, text ] ), { utm_source: 'news' }, config );
+	assert.equal( hidden.value, 'news' );
+	assert.equal( text.value, 'news' );
+	assert.deepEqual( filled, [ 'utm_source' ] );
+} );
+
+test( 'F6: a hidden input in the container is overwritten as before, a typed text input is not', () => {
+	const hidden = element( { type: 'hidden', container: 'perflead-utm_source', value: 'old' } );
+	const text = element( { container: 'perflead-utm_source', value: 'mine' } );
+	fill( fakeDom( [ hidden, text ] ), { utm_source: 'news' }, config );
+	assert.equal( hidden.value, 'news' );
+	assert.equal( text.value, 'mine' );
+} );
+
 // Loads the script the way a browser does, with fake window and document globals.
 function loadScript( windowValue, documentValue ) {
 	const before = Object.keys( globalThis );
