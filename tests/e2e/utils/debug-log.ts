@@ -79,6 +79,31 @@ export function outboundRequests(): OutboundRequest[] {
 	return lines.split( '\n' ).filter( ( line ) => line.trim() ).map( ( line ) => JSON.parse( line ) as OutboundRequest );
 }
 
+/**
+ * Test-only mail catcher (tests/e2e/fixtures/mail-catcher.php, #30): `on` copies it into the tests
+ * site's mu-plugins with an empty log, `off` removes it and its log.
+ */
+export function mailCatcher( action: 'on' | 'off' ): void {
+	testsCli(
+		action === 'on'
+			? 'mkdir -p wp-content/mu-plugins && cp wp-content/plugins/performant-lead-source/tests/e2e/fixtures/mail-catcher.php wp-content/mu-plugins/perflead-mail-catcher.php && rm -f wp-content/perflead-mail.jsonl'
+			: 'rm -f wp-content/mu-plugins/perflead-mail-catcher.php wp-content/perflead-mail.jsonl'
+	);
+}
+
+export type CaughtMail = { to: string | string[]; subject: string; message: string };
+
+/** The mails caught so far, oldest first (line order in the log). */
+export function caughtMails(): CaughtMail[] {
+	const lines = testsCli( 'cat wp-content/perflead-mail.jsonl 2>/dev/null || true' );
+	return lines.split( '\n' ).filter( ( line ) => line.trim() ).map( ( line ) => JSON.parse( line ) as CaughtMail );
+}
+
+/** Whether the mail catcher or its log is still in the tests site. */
+export function mailCatcherLeftovers(): string {
+	return testsCli( 'ls wp-content/mu-plugins/perflead-mail-catcher.php wp-content/perflead-mail.jsonl 2>/dev/null || true' ).trim();
+}
+
 /** Run every cron event that is due, as WP-Cron would. */
 export function runDueCron(): void {
 	testsCli( 'wp cron event run --due-now' );
