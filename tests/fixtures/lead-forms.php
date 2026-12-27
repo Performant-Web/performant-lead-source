@@ -181,6 +181,73 @@ if ( ! function_exists( 'perflead_lab_find_post' ) ) {
 		);
 		return (int) $form->id;
 	}
+
+	/**
+	 * One WPForms field, in the shape its form builder saves.
+	 *
+	 * @param string $type  WPForms field type, e.g. 'text'.
+	 * @param string $label The field's label.
+	 * @param string $css   The field's "CSS Classes" setting.
+	 */
+	function perflead_lab_wpforms_field( $type, $label, $css = '' ) {
+		$field = array(
+			'type'  => $type,
+			'label' => $label,
+			'css'   => $css,
+			'size'  => 'medium',
+		);
+		if ( 'name' === $type ) {
+			$field['format'] = 'simple';
+		}
+		if ( 'checkbox' === $type ) {
+			$field['choices'] = array(
+				1 => array(
+					'label' => 'Newsletter',
+					'value' => '',
+				),
+			);
+		}
+		return $field;
+	}
+
+	/**
+	 * A WPForms form by title, created if missing through WPForms' own form handler,
+	 * with its default admin notification ({admin_email}, {all_fields}).
+	 *
+	 * @param string $title  Form title.
+	 * @param array  $fields Fields from perflead_lab_wpforms_field(), in form order.
+	 */
+	function perflead_lab_wpforms_form( $title, $fields ) {
+		$id = perflead_lab_find_post( 'wpforms', 'post_title', $title );
+		if ( $id ) {
+			return $id;
+		}
+		// WPForms creates forms only for a user who may (wp eval-file and PHPUnit run as nobody).
+		$user   = get_current_user_id();
+		$admins = get_users(
+			array(
+				'role'   => 'administrator',
+				'number' => 1,
+				'fields' => 'ID',
+			)
+		);
+		if ( ! wpforms_current_user_can( 'create_forms' ) && $admins ) {
+			wp_set_current_user( (int) $admins[0] );
+		}
+		$handler = wpforms()->obj( 'form' );
+		$id      = (int) $handler->add( $title, array(), array( 'builder' => false ) );
+		if ( $id ) {
+			$data             = wpforms_decode( get_post( $id )->post_content );
+			$data['fields']   = array();
+			$data['field_id'] = count( $fields );
+			foreach ( array_values( $fields ) as $field_id => $field ) {
+				$data['fields'][ $field_id ] = array( 'id' => (string) $field_id ) + $field;
+			}
+			$handler->update( $id, $data, array( 'cap' => 'create_forms' ) );
+		}
+		wp_set_current_user( $user );
+		return $id;
+	}
 }
 
 $perflead_lab_all  = 0;
@@ -242,12 +309,48 @@ if ( $perflead_lab_fluent_none ) {
 	$perflead_lab_pages['lab-fluent-no-fields'] = perflead_lab_page( 'lab-fluent-no-fields', '[fluentform id="' . $perflead_lab_fluent_none . '"]' );
 }
 
+$perflead_lab_wpforms_all  = 0;
+$perflead_lab_wpforms_none = 0;
+
+if ( defined( 'WPFORMS_VERSION' ) && function_exists( 'wpforms' ) ) {
+	$perflead_lab_wpforms_fields = array(
+		perflead_lab_wpforms_field( 'name', 'Name' ),
+		perflead_lab_wpforms_field( 'email', 'Email' ),
+		perflead_lab_wpforms_field( 'textarea', 'message' ),
+	);
+	foreach ( array( 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'perflead_referrer', 'perflead_first_page' ) as $perflead_lab_name ) {
+		$perflead_lab_wpforms_fields[] = perflead_lab_wpforms_field( 'text', $perflead_lab_name, 'perflead-' . $perflead_lab_name );
+	}
+	// F6: a checkbox with our class is left alone; perflead-foo names no field of ours.
+	$perflead_lab_wpforms_fields[] = perflead_lab_wpforms_field( 'checkbox', 'utm_term checkbox', 'perflead-utm_term' );
+	$perflead_lab_wpforms_fields[] = perflead_lab_wpforms_field( 'text', 'foo', 'perflead-foo' );
+
+	$perflead_lab_wpforms_all  = perflead_lab_wpforms_form( 'Lab WPForms (all fields)', $perflead_lab_wpforms_fields );
+	$perflead_lab_wpforms_none = perflead_lab_wpforms_form(
+		'Lab WPForms (none of ours)',
+		array(
+			perflead_lab_wpforms_field( 'name', 'Name' ),
+			perflead_lab_wpforms_field( 'email', 'Email' ),
+			perflead_lab_wpforms_field( 'text', 'other', 'other-class' ),
+		)
+	);
+}
+
+if ( $perflead_lab_wpforms_all ) {
+	$perflead_lab_pages['lab-wpforms'] = perflead_lab_page( 'lab-wpforms', '[wpforms id="' . $perflead_lab_wpforms_all . '"]' );
+}
+if ( $perflead_lab_wpforms_none ) {
+	$perflead_lab_pages['lab-wpforms-no-fields'] = perflead_lab_page( 'lab-wpforms-no-fields', '[wpforms id="' . $perflead_lab_wpforms_none . '"]' );
+}
+
 $perflead_lab_result = array(
-	'all'         => $perflead_lab_all,
-	'none'        => $perflead_lab_none,
-	'pages'       => $perflead_lab_pages,
-	'fluent_all'  => $perflead_lab_fluent_all,
-	'fluent_none' => $perflead_lab_fluent_none,
+	'all'          => $perflead_lab_all,
+	'none'         => $perflead_lab_none,
+	'pages'        => $perflead_lab_pages,
+	'fluent_all'   => $perflead_lab_fluent_all,
+	'fluent_none'  => $perflead_lab_fluent_none,
+	'wpforms_all'  => $perflead_lab_wpforms_all,
+	'wpforms_none' => $perflead_lab_wpforms_none,
 );
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {

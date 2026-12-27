@@ -29,14 +29,20 @@ $perflead_cf7 = dirname( __DIR__, 3 ) . '/contact-form-7/wp-contact-form-7.php';
 // Fluent Forms, when the site has it (bin/dev up with FLUENT_FORMS=on); its tests skip without it.
 $perflead_fluent_forms = dirname( __DIR__, 3 ) . '/fluentform/fluentform.php';
 
+// WPForms Lite, when the site has it (bin/dev up with WPFORMS=on); its tests skip without it.
+$perflead_wpforms = dirname( __DIR__, 3 ) . '/wpforms-lite/wpforms.php';
+
 tests_add_filter(
 	'muplugins_loaded',
-	static function () use ( $perflead_woocommerce, $perflead_cf7, $perflead_fluent_forms ) {
+	static function () use ( $perflead_woocommerce, $perflead_cf7, $perflead_fluent_forms, $perflead_wpforms ) {
 		if ( file_exists( $perflead_cf7 ) ) {
 			require $perflead_cf7;
 		}
 		if ( file_exists( $perflead_fluent_forms ) ) {
 			require $perflead_fluent_forms;
+		}
+		if ( file_exists( $perflead_wpforms ) ) {
+			require $perflead_wpforms;
 		}
 		if ( file_exists( $perflead_woocommerce ) ) {
 			require $perflead_woocommerce;
@@ -57,6 +63,12 @@ tests_add_filter(
 		// Fluent Forms' tables, as its activation (ActivationHandler::migrate) creates them.
 		if ( class_exists( 'FluentForm\\Database\\DBMigrator' ) ) {
 			FluentForm\Database\DBMigrator::run();
+		}
+		// WPForms' tables and version options: its activation hook (WPForms_Install::install).
+		if ( defined( 'WPFORMS_PLUGIN_FILE' ) ) {
+			do_action( 'activate_' . plugin_basename( WPFORMS_PLUGIN_FILE ), false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's activation hook name.
+			delete_transient( 'wpforms_activation_redirect' );
+			delete_transient( 'wpforms_just_activated' );
 		}
 	}
 );
