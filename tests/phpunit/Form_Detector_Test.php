@@ -7,6 +7,7 @@
 
 namespace Performant\LeadSource\Tests;
 
+use Performant\LeadSource\Adapters\WPForms_Adapter;
 use Performant\LeadSource\Form_Detector;
 use WP_UnitTestCase;
 
@@ -50,6 +51,10 @@ class Form_Detector_Test extends WP_UnitTestCase {
 
 	public function test_container_class_is_found() {
 		$this->assertTrue( Form_Detector::check( array(), array( 'wpforms-field', 'perflead-utm_campaign' ) ) );
+	}
+
+	public function test_a_wpforms_css_string_split_as_the_adapter_does_is_found() {
+		$this->assertTrue( Form_Detector::check( array(), WPForms_Adapter::split_classes( 'a perflead-utm_source b' ) ) );
 	}
 
 	public function test_names_are_case_sensitive_and_classes_must_be_ours() {

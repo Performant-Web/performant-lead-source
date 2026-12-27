@@ -36,6 +36,10 @@ final class Plugin {
 			Adapters\Fluent_Forms_Adapter::register();
 		}
 
+		if ( Adapters\WPForms_Adapter::is_supported() ) {
+			Adapters\WPForms_Adapter::register();
+		}
+
 		Script_Loader::register();
 
 		// Admin only, so a front-end request adds no hook (SPEC §10).

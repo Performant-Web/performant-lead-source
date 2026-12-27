@@ -9,6 +9,7 @@ namespace Performant\LeadSource\Tests;
 
 use Performant\LeadSource\Adapters\Contact_Form_7_Adapter;
 use Performant\LeadSource\Adapters\Fluent_Forms_Adapter;
+use Performant\LeadSource\Adapters\WPForms_Adapter;
 use Performant\LeadSource\Plugin;
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -58,6 +59,24 @@ class PluginLoadsTest extends WP_UnitTestCase {
 		}
 		$this->assertNotFalse( has_action( 'fluentform/before_form_render', array( Fluent_Forms_Adapter::class, 'on_render' ) ) );
 		$this->assertNotFalse( has_filter( 'fluentform/insert_response_data', array( Fluent_Forms_Adapter::class, 'on_posted_data' ) ) );
+	}
+
+	public function test_wpforms_filter_is_ours_after_boot() {
+		if ( ! defined( 'WPFORMS_VERSION' ) ) {
+			$this->markTestSkipped( 'WPForms is not installed' );
+		}
+		$this->assertNotFalse( has_filter( 'wpforms_frontend_form_data', array( WPForms_Adapter::class, 'on_form_data' ) ) );
+	}
+
+	/**
+	 * Without WPForms loaded the adapter is not supported, so boot adds no filter. With it loaded,
+	 * the inverse is checked: is_supported() is what boot gates on.
+	 */
+	public function test_wpforms_support_follows_its_constant() {
+		$this->assertSame( defined( 'WPFORMS_VERSION' ) && function_exists( 'wpforms' ), WPForms_Adapter::is_supported() );
+		if ( ! defined( 'WPFORMS_VERSION' ) ) {
+			$this->assertFalse( has_filter( 'wpforms_frontend_form_data', array( WPForms_Adapter::class, 'on_form_data' ) ) );
+		}
 	}
 
 	public function test_the_fluent_form_is_unchanged_after_render_and_submit() {
