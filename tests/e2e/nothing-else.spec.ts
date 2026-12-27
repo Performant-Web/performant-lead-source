@@ -7,13 +7,24 @@ import { setPluginStatus } from './utils/main-flow';
 // with the plugin on or off; no page sets a cookie or asks another host; and a page with our form is
 // the same for every visitor, so a full-page cache can serve one copy.
 const LOGGED_OUT = { cookies: [], origins: [] };
-const WITHOUT_OUR_FORM = [ '/', '/lab-plain/', '/lab-no-fields/' ];
+const WITHOUT_OUR_FORM = [ '/', '/lab-plain/', '/lab-no-fields/', '/lab-wpforms-no-fields/' ];
 
 /** The page's HTML, fetched as a logged-out visitor. */
 async function html( request: APIRequestContext, path: string, headers: Record< string, string > = {} ): Promise< string > {
 	const response = await request.get( path, { headers } );
 	expect( response.status(), path ).toBe( 200 );
 	return response.text();
+}
+
+/**
+ * The one normalisation of a page's HTML: WPForms prints the time of the request into every form, as
+ * data-token-time and the wpforms[time_token] hidden input (its anti-spam time token), with or without
+ * our plugin, so those two values are blanked. Nothing else changes.
+ */
+function withoutTimeToken( page: string ): string {
+	return page
+		.replace( /( data-token-time=")\d+(")/g, '$1…$2' )
+		.replace( /(name="wpforms\[time_token\]" value=")[^"]*(")/g, '$1…$2' );
 }
 
 /**
@@ -29,6 +40,12 @@ function renderedMarker( page: Page, path: string ): Locator {
 	}
 	if ( path === '/lab-no-fields/' ) {
 		return page.locator( 'input[name="your-name"]' );
+	}
+	if ( path === '/lab-wpforms-no-fields/' ) {
+		return page.locator( 'form.wpforms-form' );
+	}
+	if ( path.startsWith( '/lab-wpforms/' ) ) {
+		return page.locator( '.perflead-perflead_first_page input' );
 	}
 	return page.locator( 'input[name="perflead_first_page"]' );
 }
@@ -75,13 +92,13 @@ test.describe( 'nothing else (F5)', () => {
 		await setPluginStatus( requestUtils, 'active' );
 	} );
 
-	// No normalisation: none of these pages carries a value that changes on every request.
+	// One normalisation (withoutTimeToken): WPForms' time token is the only value that changes on every request.
 	test( 'a page without a form of ours is identical with the plugin active or inactive', async ( { browser, playwright, baseURL, requestUtils } ) => {
 		const request = await playwright.request.newContext( { baseURL, storageState: LOGGED_OUT } );
 		const load = async () => {
 			const result: Record< string, { html: string; urls: string[] } > = {};
 			for ( const path of WITHOUT_OUR_FORM ) {
-				result[ path ] = { html: await html( request, path ), urls: await requestedUrls( browser, baseURL as string, path ) };
+				result[ path ] = { html: withoutTimeToken( await html( request, path ) ), urls: await requestedUrls( browser, baseURL as string, path ) };
 			}
 			return result;
 		};
@@ -111,7 +128,7 @@ test.describe( 'nothing else (F5)', () => {
 					hosts.add( url.host );
 				}
 			} );
-			for ( const path of [ ...WITHOUT_OUR_FORM, '/lab-form/?utm_source=news', '/lab-form-2/' ] ) {
+			for ( const path of [ ...WITHOUT_OUR_FORM, '/lab-form/?utm_source=news', '/lab-wpforms/?utm_source=news', '/lab-form-2/' ] ) {
 				await page.goto( path );
 				await expect( renderedMarker( page, path ) ).toBeAttached();
 			}
