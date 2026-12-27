@@ -32,6 +32,10 @@ final class Plugin {
 			Adapters\Contact_Form_7_Adapter::register();
 		}
 
+		if ( Adapters\Fluent_Forms_Adapter::is_supported() ) {
+			Adapters\Fluent_Forms_Adapter::register();
+		}
+
 		Script_Loader::register();
 
 		// Admin only, so a front-end request adds no hook (SPEC §10).
