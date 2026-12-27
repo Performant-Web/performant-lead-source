@@ -1,6 +1,6 @@
 <?php
 /**
- * The lab forms fixture: Contact Form 7 and Fluent Forms forms and pages for later tests.
+ * The lab forms fixture: Contact Form 7, Fluent Forms and WPForms forms and pages for later tests.
  *
  * @package Performant\LeadSource
  */
@@ -39,6 +39,24 @@ class Lab_Forms_Test extends WP_UnitTestCase {
 			}
 		}
 		return $names;
+	}
+
+	/**
+	 * The "CSS Classes" of a WPForms form's fields, in field-id order.
+	 *
+	 * @param int $form_id WPForms form id.
+	 */
+	private function wpforms_css( $form_id ) {
+		$fields = wpforms()->obj( 'form' )->get( $form_id, array( 'content_only' => true ) )['fields'];
+		ksort( $fields );
+		return array_values( wp_list_pluck( $fields, 'css' ) );
+	}
+
+	/** WPForms defines WPFORMS_VERSION in wpforms.php. */
+	private function needs_wpforms() {
+		if ( ! defined( 'WPFORMS_VERSION' ) ) {
+			$this->markTestSkipped( 'WPForms is not installed' );
+		}
 	}
 
 	private function needs_cf7() {
@@ -130,6 +148,55 @@ class Lab_Forms_Test extends WP_UnitTestCase {
 		$second = $this->run_fixture();
 		$this->assertSame( $first, $second );
 		$this->assertSame( $forms, Fluent_Form::count() );
+		$this->assertEquals( $pages, wp_count_posts( 'page' )->publish );
+	}
+
+	public function test_wpforms_is_loaded() {
+		$this->needs_wpforms();
+		$this->assertTrue( function_exists( 'wpforms' ) );
+		$this->assertTrue( shortcode_exists( 'wpforms' ) );
+	}
+
+	public function test_the_fixture_returns_the_wpforms_forms_and_pages() {
+		$this->needs_wpforms();
+		$lab = $this->run_fixture();
+		$this->assertGreaterThan( 0, $lab['wpforms_all'] );
+		$this->assertGreaterThan( 0, $lab['wpforms_none'] );
+		$this->assertGreaterThan( 0, $lab['pages']['lab-wpforms'] );
+		$this->assertGreaterThan( 0, $lab['pages']['lab-wpforms-no-fields'] );
+		$this->assertStringContainsString( '[wpforms id="' . $lab['wpforms_all'] . '"]', get_post( $lab['pages']['lab-wpforms'] )->post_content );
+		$this->assertStringContainsString( '[wpforms id="' . $lab['wpforms_none'] . '"]', get_post( $lab['pages']['lab-wpforms-no-fields'] )->post_content );
+	}
+
+	public function test_the_wpforms_forms_carry_the_expected_classes() {
+		$this->needs_wpforms();
+		$lab = $this->run_fixture();
+		$this->assertSame(
+			array( '', '', '', 'perflead-utm_source', 'perflead-utm_medium', 'perflead-utm_campaign', 'perflead-utm_term', 'perflead-utm_content', 'perflead-perflead_referrer', 'perflead-perflead_first_page', 'perflead-utm_term', 'perflead-foo' ),
+			$this->wpforms_css( $lab['wpforms_all'] )
+		);
+		$this->assertSame( array( '', '', 'other-class' ), $this->wpforms_css( $lab['wpforms_none'] ) );
+		$fields = wpforms()->obj( 'form' )->get( $lab['wpforms_all'], array( 'content_only' => true ) )['fields'];
+		$this->assertSame( array( 'name', 'email', 'textarea', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'checkbox', 'text' ), array_values( wp_list_pluck( $fields, 'type' ) ) );
+	}
+
+	public function test_the_wpforms_all_fields_form_notifies_the_admin() {
+		$this->needs_wpforms();
+		$lab      = $this->run_fixture();
+		$settings = wpforms()->obj( 'form' )->get( $lab['wpforms_all'], array( 'content_only' => true ) )['settings'];
+		$this->assertSame( '1', $settings['notification_enable'] );
+		$this->assertSame( '{admin_email}', $settings['notifications'][1]['email'] );
+		$this->assertSame( '{all_fields}', $settings['notifications'][1]['message'] );
+	}
+
+	public function test_a_second_wpforms_run_creates_nothing() {
+		$this->needs_wpforms();
+		$first  = $this->run_fixture();
+		$forms  = wp_count_posts( 'wpforms' )->publish;
+		$pages  = wp_count_posts( 'page' )->publish;
+		$second = $this->run_fixture();
+		$this->assertSame( $first, $second );
+		$this->assertEquals( $forms, wp_count_posts( 'wpforms' )->publish );
 		$this->assertEquals( $pages, wp_count_posts( 'page' )->publish );
 	}
 }
