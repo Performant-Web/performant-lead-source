@@ -322,9 +322,10 @@ check_budget() {
 	# deactivate_plugin, and while it isn't `complete` a load may schedule the
 	# migration on wp_loaded (Controller->schedule_migration(), 6 queries, plus
 	# maybe_hook_migration(), 1). So before each side's warm-up the step sets it
-	# to `complete` and runs due cron once, and puts back its starting value (or
-	# deletes it) on exit. budget.log has each load's stage rows and, per side,
-	# the hooks that made queries. WP-Cron's spawn is held off in every load.
+	# to `complete`, runs due cron and the Action Scheduler queue once, checks it
+	# is still `complete` (else fails), and puts back its starting value (or
+	# deletes it) on exit. budget.log (step puts stderr in it) has the option's value, each
+	# load's stage rows and, per side, the hooks that made queries. WP-Cron's spawn is held off in every load.
 	# Ported from performant-document-library#208.
 	# shellcheck disable=SC2016 # expands inside the stack
 	step budget budget.log "$WP_FN
@@ -337,7 +338,7 @@ check_budget() {
 			echo "$rows" | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"
 		}
 		lower() { a=$(queries); b=$(queries); [ "$a" -le "$b" ] && echo "$a" || echo "$b"; }
-		hooks() { w profile hook --all --spotlight --fields=callback,location,query_count --format=csv >&2; }
+		hooks() { echo "hooks that made queries ($1):" >&2; w profile hook --all --spotlight --fields=callback,location,query_count --format=csv >&2 || true; }
 		as=action_scheduler_migration_status
 		had=0; start=$(w option get $as 2>/dev/null) && had=1
 		restore() {
@@ -345,14 +346,23 @@ check_budget() {
 			if [ "$had" = 1 ]; then w option update $as "$start" --quiet; else w option delete $as --quiet >/dev/null 2>&1 || true; fi
 		}
 		trap restore EXIT
-		settle() { w option update $as complete --quiet; w cron event run --due-now --quiet >/dev/null 2>&1 || true; queries >/dev/null; }
-		settle
+		settle() {
+			w option update $as complete --quiet
+			w cron event run --due-now --quiet >/dev/null 2>&1 || true
+			# The async runner is not WP-Cron: drain the queue here when WP-CLI can.
+			if w help action-scheduler run >/dev/null 2>&1; then w action-scheduler run --quiet >/dev/null 2>&1 || true; fi
+			queries >/dev/null
+			got=$(w option get $as 2>/dev/null || true)
+			echo "$as=$got ($1)" >&2
+			if [ "$got" != complete ]; then echo "budget: $as is not complete before the $1 measurement" >&2; exit 1; fi
+		}
+		settle active
 		on=$(lower)
-		hooks
+		hooks active
 		w plugin deactivate performant-lead-source $net --quiet
-		settle
+		settle inactive
 		off=$(lower)
-		hooks
+		hooks inactive
 		echo "front-end queries: active $on, inactive $off"
 		[ "$on" -le "$off" ]'
 	line="$(grep -m1 '^front-end queries:' "$LOGS/budget.log" || tail -n1 "$LOGS/budget.log")"
