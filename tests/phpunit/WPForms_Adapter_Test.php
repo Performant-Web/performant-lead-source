@@ -107,4 +107,44 @@ class WPForms_Adapter_Test extends WP_UnitTestCase {
 		$this->assertNull( WPForms_Adapter::on_form_data( null ) );
 		$this->assertFalse( Form_Detector::found() );
 	}
+
+	public function test_a_malformed_field_list_on_submit_comes_back_as_it_came() {
+		$log    = WP_CONTENT_DIR . '/debug.log';
+		$before = file_exists( $log ) ? filesize( $log ) : 0;
+		$ours   = $this->form_data( 'text', 'perflead-utm_source' );
+		$long   = array(
+			'0' => array(
+				'id'    => '0',
+				'type'  => 'text',
+				'value' => str_repeat( 'a', 300 ),
+			),
+		);
+
+		$this->assertSame( 'x', WPForms_Adapter::on_process( 'x', array(), $ours ) );
+		$this->assertSame( $long, WPForms_Adapter::on_process( $long, array(), array( 'id' => 1 ) ) );
+		$this->assertSame( $long, WPForms_Adapter::on_process( $long, array(), array( 'fields' => 'x' ) ) );
+		$this->assertSame( $long, WPForms_Adapter::on_process( $long, array(), null ) );
+		$this->assertSame( array( '0' => 'x' ), WPForms_Adapter::on_process( array( '0' => 'x' ), array(), $ours ) );
+
+		clearstatcache();
+		$this->assertSame( $before, file_exists( $log ) ? filesize( $log ) : 0, 'on_process() wrote to debug.log' );
+	}
+
+	public function test_our_text_field_is_cleaned_on_submit_and_a_checkbox_is_not() {
+		$value = '<b>' . str_repeat( 'a', 300 ) . '</b>';
+		$field = array(
+			'0' => array(
+				'id'    => '0',
+				'type'  => 'text',
+				'value' => $value,
+			),
+		);
+
+		$cleaned = WPForms_Adapter::on_process( $field, array(), $this->form_data( 'text', 'wpforms-one-half perflead-utm_source' ) );
+		$this->assertSame( str_repeat( 'a', 200 ), $cleaned['0']['value'] );
+		$this->assertSame( array( 'id', 'type', 'value' ), array_keys( $cleaned['0'] ) );
+
+		$this->assertSame( $field, WPForms_Adapter::on_process( $field, array(), $this->form_data( 'checkbox', 'perflead-utm_source' ) ) );
+		$this->assertSame( $field, WPForms_Adapter::on_process( $field, array(), $this->form_data( 'text', 'perflead-foo' ) ) );
+	}
 }
