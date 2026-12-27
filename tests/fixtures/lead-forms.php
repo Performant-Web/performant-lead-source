@@ -63,6 +63,123 @@ if ( ! function_exists( 'perflead_lab_find_post' ) ) {
 			)
 		);
 	}
+
+	/**
+	 * One Fluent Forms field definition, in the shape its form builder saves.
+	 *
+	 * @param string $element  Fluent Forms element, e.g. 'input_text'.
+	 * @param string $name     The field's name attribute.
+	 * @param string $label    The field's label ('' for hidden fields).
+	 * @param string $template The editor template Fluent Forms pairs with the element.
+	 * @param string $type     The input type attribute, or '' for none.
+	 */
+	function perflead_lab_fluent_field( $element, $name, $label, $template, $type = '' ) {
+		$attributes = array(
+			'name'  => $name,
+			'value' => '',
+		);
+		if ( $type ) {
+			$attributes['type'] = $type;
+		}
+		return array(
+			'element'        => $element,
+			'attributes'     => $attributes,
+			'settings'       => array(
+				'container_class'   => '',
+				'label'             => $label,
+				'admin_field_label' => $label,
+				'label_placement'   => '',
+				'help_message'      => '',
+				'validation_rules'  => array(),
+				'conditional_logics' => array(),
+			),
+			'editor_options' => array( 'template' => $template ),
+			'uniqElKey'      => 'el_' . $name,
+		);
+	}
+
+	/**
+	 * A Fluent Forms form by title, created if missing, with one admin email notification.
+	 *
+	 * @param string $title  Form title.
+	 * @param array  $fields Field definitions from perflead_lab_fluent_field().
+	 */
+	function perflead_lab_fluent_form( $title, $fields ) {
+		$id = (int) FluentForm\App\Models\Form::where( 'title', $title )->value( 'id' );
+		if ( $id ) {
+			return $id;
+		}
+		$submit = array(
+			'uniqElKey'      => 'el_submit',
+			'element'        => 'button',
+			'attributes'     => array(
+				'type'  => 'submit',
+				'class' => '',
+			),
+			'settings'       => array(
+				'align'           => 'left',
+				'button_style'    => 'default',
+				'container_class' => '',
+				'help_message'    => '',
+				'button_size'     => 'md',
+				'button_ui'       => array(
+					'type'    => 'default',
+					'text'    => 'Send',
+					'img_url' => '',
+				),
+			),
+			'editor_options' => array( 'title' => 'Submit Button' ),
+		);
+		$form   = FluentForm\App\Models\Form::create(
+			FluentForm\App\Models\Form::prepare(
+				array(
+					'title'       => $title,
+					'form_fields' => wp_json_encode(
+						array(
+							'fields'       => $fields,
+							'submitButton' => $submit,
+						)
+					),
+				)
+			)
+		);
+		FluentForm\App\Models\FormMeta::store(
+			$form,
+			array(
+				array(
+					'meta_key' => 'formSettings', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Fluent Forms' own meta table.
+					'value'    => FluentForm\App\Models\Form::getFormsDefaultSettings(),
+				),
+				array(
+					'meta_key' => 'template_name', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					'value'    => 'blank_form',
+				),
+				array(
+					'meta_key' => 'notifications', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					'value'    => array(
+						'name'         => 'Admin Notification Email',
+						'sendTo'       => array(
+							'type'  => 'email',
+							'email' => get_option( 'admin_email' ),
+						),
+						'fromName'     => '',
+						'fromEmail'    => '',
+						'replyTo'      => '',
+						'bcc'          => '',
+						'subject'      => 'New lab form submission',
+						'message'      => '{all_data}',
+						'conditionals' => array(
+							'status'     => false,
+							'type'       => 'all',
+							'conditions' => array(),
+						),
+						'enabled'      => true,
+					),
+				),
+			)
+		);
+		return (int) $form->id;
+	}
 }
 
 $perflead_lab_all  = 0;
@@ -88,10 +205,48 @@ $perflead_lab_pages = array(
 	'lab-plain'     => perflead_lab_page( 'lab-plain', 'Text only, no form.' ),
 );
 
+$perflead_lab_fluent_all  = 0;
+$perflead_lab_fluent_none = 0;
+
+if ( defined( 'FLUENTFORM_VERSION' ) && class_exists( 'FluentForm\\App\\Models\\Form' ) ) {
+	$perflead_lab_hidden = array();
+	foreach ( array( 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'perflead_referrer', 'perflead_first_page' ) as $perflead_lab_name ) {
+		$perflead_lab_hidden[] = perflead_lab_fluent_field( 'input_hidden', $perflead_lab_name, '', 'inputHidden', 'hidden' );
+	}
+	$perflead_lab_fluent_all  = perflead_lab_fluent_form(
+		'Lab Fluent form (all fields)',
+		array_merge(
+			array(
+				perflead_lab_fluent_field( 'input_text', 'name', 'Name', 'inputText', 'text' ),
+				perflead_lab_fluent_field( 'input_email', 'email', 'Email', 'inputText', 'email' ),
+				perflead_lab_fluent_field( 'textarea', 'message', 'Message', 'inputTextarea' ),
+			),
+			$perflead_lab_hidden
+		)
+	);
+	$perflead_lab_fluent_none = perflead_lab_fluent_form(
+		'Lab Fluent form (none of ours)',
+		array(
+			perflead_lab_fluent_field( 'input_text', 'name', 'Name', 'inputText', 'text' ),
+			perflead_lab_fluent_field( 'input_email', 'email', 'Email', 'inputText', 'email' ),
+			perflead_lab_fluent_field( 'input_hidden', 'other_field', '', 'inputHidden', 'hidden' ),
+		)
+	);
+}
+
+if ( $perflead_lab_fluent_all ) {
+	$perflead_lab_pages['lab-fluent'] = perflead_lab_page( 'lab-fluent', '[fluentform id="' . $perflead_lab_fluent_all . '"]' );
+}
+if ( $perflead_lab_fluent_none ) {
+	$perflead_lab_pages['lab-fluent-no-fields'] = perflead_lab_page( 'lab-fluent-no-fields', '[fluentform id="' . $perflead_lab_fluent_none . '"]' );
+}
+
 $perflead_lab_result = array(
-	'all'   => $perflead_lab_all,
-	'none'  => $perflead_lab_none,
-	'pages' => $perflead_lab_pages,
+	'all'         => $perflead_lab_all,
+	'none'        => $perflead_lab_none,
+	'pages'       => $perflead_lab_pages,
+	'fluent_all'  => $perflead_lab_fluent_all,
+	'fluent_none' => $perflead_lab_fluent_none,
 );
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {

@@ -26,11 +26,17 @@ $perflead_woocommerce = dirname( __DIR__, 3 ) . '/woocommerce/woocommerce.php';
 // Contact Form 7, when the site has it (bin/dev up with CONTACT_FORM_7=on); its tests skip without it.
 $perflead_cf7 = dirname( __DIR__, 3 ) . '/contact-form-7/wp-contact-form-7.php';
 
+// Fluent Forms, when the site has it (bin/dev up with FLUENT_FORMS=on); its tests skip without it.
+$perflead_fluent_forms = dirname( __DIR__, 3 ) . '/fluentform/fluentform.php';
+
 tests_add_filter(
 	'muplugins_loaded',
-	static function () use ( $perflead_woocommerce, $perflead_cf7 ) {
+	static function () use ( $perflead_woocommerce, $perflead_cf7, $perflead_fluent_forms ) {
 		if ( file_exists( $perflead_cf7 ) ) {
 			require $perflead_cf7;
+		}
+		if ( file_exists( $perflead_fluent_forms ) ) {
+			require $perflead_fluent_forms;
 		}
 		if ( file_exists( $perflead_woocommerce ) ) {
 			require $perflead_woocommerce;
@@ -47,6 +53,10 @@ tests_add_filter(
 			WC_Install::install();
 			// Headers are already sent in a test run: no session cookie at logout.
 			add_filter( 'woocommerce_set_cookie_enabled', '__return_false' );
+		}
+		// Fluent Forms' tables, as its activation (ActivationHandler::migrate) creates them.
+		if ( class_exists( 'FluentForm\\Database\\DBMigrator' ) ) {
+			FluentForm\Database\DBMigrator::run();
 		}
 	}
 );
