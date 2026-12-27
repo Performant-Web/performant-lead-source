@@ -64,11 +64,11 @@ test.describe( 'WPForms Lite (F6)', () => {
 		await expect( page.locator( 'div[id^="wpforms-confirmation-"]' ) ).toBeVisible();
 
 		// #30's mail catcher is not on main yet, so the check is on what the browser sent at submit time.
-		// WPForms posts multipart/form-data: each part is `name="…"`, a blank line, then the value.
-		const posted = response.request().postData() ?? '';
-		const part = ( value: string ) => new RegExp( `name="${ field.replace( /[[\]]/g, '\\$&' ) }"\\r?\\n\\r?\\n${ value }\\r?\\n` );
-		expect( posted ).toMatch( part( 'mine' ) );
-		expect( posted ).not.toMatch( /\r?\n\r?\nnews\r?\n/ );
+		// WPForms posts multipart/form-data: each part is `name="…"`, a blank line, then the value, with
+		// CRLF line ends. Plain substring checks, so the field name needs no escaping.
+		const posted = ( response.request().postData() ?? '' ).replace( /\r\n/g, '\n' );
+		expect( posted ).toContain( `name="${ field }"\n\nmine\n` );
+		expect( posted ).not.toContain( '\n\nnews\n' );
 	} );
 
 	test( 'a WPForms page without our classes loads no capture.js', async ( { page } ) => {
