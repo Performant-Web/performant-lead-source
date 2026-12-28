@@ -77,7 +77,7 @@ Yes. Use the `perflead_field_names` filter to add field names, and the `perflead
 
 == Privacy ==
 
-Performant Lead Source stores no personal data on the server. It captures the campaign tags, the referrer's host and the first page's path. These go into the form entry that the visitor sends, and the form plugin keeps that entry under its own retention, export and erase tools.
+Performant Lead Source stores no personal data on the server. It captures the campaign tags, the referrer's host and the first page's path. These go into the form entry that the visitor sends, and from there the form plugin decides what is kept. Contact Form 7 and WPForms Lite keep no entries, so the values are only in the notification email. Fluent Forms keeps its entries on the site, and WordPress's Export Personal Data and Erase Personal Data tools do not include them.
 
 After statistics consent, when the WP Consent API is active, the tags are also kept in the visitor's browser for the tab session.
 
@@ -92,4 +92,4 @@ Suggested privacy policy text is added to the Privacy Policy page under Settings
 * Adds the campaign tags (utm_source, utm_medium, utm_campaign, utm_term and utm_content), the referrer's host and the first page's path to Contact Form 7 and Fluent Forms entries, and to their notification emails where the form shows them.
 * Sets no cookie and sends nothing to other sites. Stores nothing on the server beyond the form entry the visitor sends.
 * With the WP Consent API, keeps the tags in the browser tab only after statistics consent.
-* Adds suggested privacy policy text under Settings > Privacy.
+* Adds suggested privacy policy text under Settings > Privacy. It says, for each active form plugin, whether that plugin keeps entries.

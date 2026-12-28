@@ -7,6 +7,9 @@
 
 namespace Performant\LeadSource\Tests;
 
+use Performant\LeadSource\Adapters\Contact_Form_7_Adapter;
+use Performant\LeadSource\Adapters\Fluent_Forms_Adapter;
+use Performant\LeadSource\Adapters\WPForms_Adapter;
 use Performant\LeadSource\Plugin;
 use Performant\LeadSource\Privacy_Text;
 use ReflectionProperty;
@@ -55,19 +58,65 @@ class Privacy_Text_Test extends WP_UnitTestCase {
 	}
 
 	public function test_the_text_is_suggested_without_markup_beyond_paragraphs() {
+		$text = self::suggested();
+		$this->assertStringContainsString( 'utm_campaign', $text );
+		$this->assertStringContainsString( 'No cookie', $text );
+		$this->assertStringNotContainsString( '<script', $text );
+	}
+
+	/**
+	 * SPEC §15 item 8: no supported form plugin registers an exporter or eraser, so the text must not say the values are exported and erased.
+	 */
+	public function test_the_text_does_not_say_the_form_plugin_exports_and_erases_the_values() {
+		$text = self::suggested();
+		$this->assertStringNotContainsString( 'exported and erased', $text );
+		$this->assertStringContainsString( 'These values are added to the form entry when the visitor sends the form, and can appear in the notification email.', $text );
+	}
+
+	/**
+	 * SPEC §15 item 8: Contact Form 7 keeps no entries.
+	 */
+	public function test_with_contact_form_7_the_text_says_it_keeps_no_entries() {
+		if ( ! Contact_Form_7_Adapter::is_supported() ) {
+			$this->markTestSkipped( 'Contact Form 7 is not installed' );
+		}
+		$this->assertStringContainsString( 'Contact Form 7 does not keep entries on this site, so the values are only in the notification email (an add-on that saves its messages keeps them under its own rules).', self::suggested() );
+	}
+
+	/**
+	 * SPEC §15 item 8: Fluent Forms keeps entries, and WordPress's privacy tools do not reach them.
+	 */
+	public function test_with_fluent_forms_the_text_says_it_keeps_entries_outside_the_privacy_tools() {
+		if ( ! Fluent_Forms_Adapter::is_supported() ) {
+			$this->markTestSkipped( 'Fluent Forms is not installed' );
+		}
+		$text = self::suggested();
+		$this->assertStringContainsString( 'Fluent Forms keeps each entry on this site, with the values, until it is deleted in Fluent Forms.', $text );
+		$this->assertStringContainsString( 'The Export Personal Data and Erase Personal Data tools under Tools do not include Fluent Forms entries.', $text );
+	}
+
+	/**
+	 * SPEC §15 item 8: WPForms Lite keeps no entries; Pro is not read, so nothing is said for it.
+	 */
+	public function test_with_wpforms_lite_the_text_says_it_keeps_no_entries() {
+		if ( ! WPForms_Adapter::is_supported() || wpforms()->is_pro() ) {
+			$this->markTestSkipped( 'WPForms Lite is not installed' );
+		}
+		$this->assertStringContainsString( 'WPForms Lite does not keep entries on this site, so the values are only in the notification email.', self::suggested() );
+	}
+
+	/**
+	 * Our suggested text, as core's Privacy Policy Guide gets it on admin_init.
+	 */
+	private static function suggested(): string {
 		set_current_screen( 'dashboard' );
 		remove_all_actions( 'admin_init' );
 		Plugin::boot();
 		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's hook, fired as admin would.
 
 		$suggested = WP_Privacy_Policy_Content::get_suggested_policy_text();
-		$this->assertContains( 'Performant Lead Source', wp_list_pluck( $suggested, 'plugin_name' ) );
-
-		$ours = array_values( wp_list_filter( $suggested, array( 'plugin_name' => 'Performant Lead Source' ) ) );
-		$text = $ours[0]['policy_text'];
-		$this->assertStringContainsString( 'utm_campaign', $text );
-		$this->assertStringContainsString( 'No cookie', $text );
-		$this->assertStringNotContainsString( '<script', $text );
+		$ours      = array_values( wp_list_filter( $suggested, array( 'plugin_name' => 'Performant Lead Source' ) ) );
+		return isset( $ours[0] ) ? $ours[0]['policy_text'] : '';
 	}
 
 	/**

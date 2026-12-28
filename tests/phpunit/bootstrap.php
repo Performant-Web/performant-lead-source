@@ -75,5 +75,8 @@ tests_add_filter(
 
 require $perflead_tests_dir . '/includes/bootstrap.php';
 
+// The privacy-tools helper the adapter tests share (it does not end in Test.php, so PHPUnit does not load it).
+require_once __DIR__ . '/Privacy_Tools.php';
+
 // get_plugin_data() for the header tests.
 require_once ABSPATH . 'wp-admin/includes/plugin.php';

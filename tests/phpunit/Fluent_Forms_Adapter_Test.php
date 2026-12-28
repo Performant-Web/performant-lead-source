@@ -19,6 +19,8 @@ use WP_UnitTestCase;
  */
 class Fluent_Forms_Adapter_Test extends WP_UnitTestCase {
 
+	use Privacy_Tools;
+
 	/**
 	 * The lab form ids.
 	 *
@@ -141,5 +143,22 @@ class Fluent_Forms_Adapter_Test extends WP_UnitTestCase {
 		list( , $off ) = $this->submit();
 		$this->rehook();
 		$this->assertSame( $off, $on );
+	}
+
+	/**
+	 * SPEC §15 item 8: Fluent Forms keeps the entry, with our values, but registers no exporter or eraser,
+	 * so WordPress's Export and Erase Personal Data tools neither include nor remove them.
+	 */
+	public function test_the_entry_keeps_our_values_and_the_privacy_tools_do_not_reach_them() {
+		$this->assertFalse( self::plugin_has_privacy_tools( 'fluentform' ) );
+
+		list( $saved ) = $this->submit();
+		$ours          = $saved['utm_source'];
+		$this->assertNotSame( '', $ours );
+		$this->assertStringNotContainsString( $ours, self::exported( 'a@example.com' ) );
+
+		self::erase( 'a@example.com' );
+		$entry = Submission::where( 'form_id', $this->lab['fluent_all'] )->orderBy( 'id', 'DESC' )->first();
+		$this->assertSame( $ours, json_decode( $entry->response, true )['utm_source'] );
 	}
 }
