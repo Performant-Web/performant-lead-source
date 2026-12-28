@@ -17,6 +17,8 @@ use WP_UnitTestCase;
  */
 class WPForms_Adapter_Test extends WP_UnitTestCase {
 
+	use Privacy_Tools;
+
 	/**
 	 * The lab form ids.
 	 *
@@ -146,5 +148,28 @@ class WPForms_Adapter_Test extends WP_UnitTestCase {
 
 		$this->assertSame( $field, WPForms_Adapter::on_process( $field, array(), $this->form_data( 'checkbox', 'perflead-utm_source' ) ) );
 		$this->assertSame( $field, WPForms_Adapter::on_process( $field, array(), $this->form_data( 'text', 'perflead-foo' ) ) );
+	}
+
+	/**
+	 * SPEC §15 item 8: WPForms Lite registers no exporter or eraser (and keeps no entry: the source citation there).
+	 */
+	public function test_wpforms_registers_no_privacy_exporter_or_eraser() {
+		$this->assertFalse( self::plugin_has_privacy_tools( 'wpforms-lite' ) );
+	}
+
+	/**
+	 * The helper above finds a tool whose callback is in the plugin's folder, so its "no" means no.
+	 */
+	public function test_the_privacy_tools_helper_finds_a_tool_from_the_plugin() {
+		$add = static function ( $exporters ) {
+			$exporters['perflead-control'] = array(
+				'exporter_friendly_name' => 'Control',
+				'callback'               => 'wpforms',
+			);
+			return $exporters;
+		};
+		add_filter( 'wp_privacy_personal_data_exporters', $add ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's filter.
+		$this->assertTrue( self::plugin_has_privacy_tools( 'wpforms-lite' ) );
+		remove_filter( 'wp_privacy_personal_data_exporters', $add ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's filter.
 	}
 }

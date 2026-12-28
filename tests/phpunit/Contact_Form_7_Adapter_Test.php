@@ -20,6 +20,8 @@ use WPCF7_Submission;
  */
 class Contact_Form_7_Adapter_Test extends WP_UnitTestCase {
 
+	use Privacy_Tools;
+
 	/**
 	 * The lab form ids.
 	 *
@@ -131,5 +133,24 @@ class Contact_Form_7_Adapter_Test extends WP_UnitTestCase {
 		list( , $off ) = $this->submit();
 		$this->rehook();
 		$this->assertSame( $off, $on );
+	}
+
+	/**
+	 * SPEC §15 item 8: Contact Form 7 keeps no entry and registers no exporter or eraser,
+	 * so our values are in nothing the site stores and nothing WordPress's privacy tools export.
+	 */
+	public function test_no_entry_is_kept_and_the_privacy_tools_do_not_reach_our_values() {
+		global $wpdb;
+		$this->assertFalse( self::plugin_has_privacy_tools( 'contact-form-7' ) );
+
+		list( $posted ) = $this->submit();
+		$ours           = $posted['utm_source'];
+		$this->assertNotSame( '', $ours );
+		$this->assertStringNotContainsString( $ours, self::exported( 'a@example.com' ) );
+
+		$like = '%' . $wpdb->esc_like( $ours ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A test looking for the value anywhere the site could keep it.
+		$kept = (int) $wpdb->get_var( $wpdb->prepare( "SELECT (SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_content LIKE %s) + (SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_value LIKE %s) + (SELECT COUNT(*) FROM {$wpdb->options} WHERE option_value LIKE %s)", $like, $like, $like ) );
+		$this->assertSame( 0, $kept );
 	}
 }

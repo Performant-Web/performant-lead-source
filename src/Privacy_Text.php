@@ -39,9 +39,43 @@ final class Privacy_Text {
 			"\n\n",
 			array(
 				__( 'When a visitor sends a form on this site, the entry can include how they arrived: the campaign tags in the address they first opened (utm_source, utm_medium, utm_campaign, utm_term and utm_content), the name of the website that linked to this site (its address only, without the page), and the path of the first page they opened here.', 'performant-lead-source' ),
-				__( 'These values are saved with the form entry and can appear in the notification email. They are kept, exported and erased with the rest of the entry, by the form plugin.', 'performant-lead-source' ),
+				implode( ' ', self::where_the_values_go() ),
 				__( 'No cookie is set, and these values are not sent to any other website. If the visitor has given consent to statistics through the site\'s consent tool, the campaign tags are also kept in their browser for the browser tab\'s session.', 'performant-lead-source' ),
 			)
 		);
+	}
+
+	/**
+	 * The second paragraph: one sentence for each active form plugin, read from its source (SPEC §15 item 8).
+	 * None registers an exporter or eraser, so the text promises no export or erasure.
+	 *
+	 * @return string[]
+	 */
+	private static function where_the_values_go(): array {
+		$sentences = array( __( 'These values are added to the form entry when the visitor sends the form, and can appear in the notification email.', 'performant-lead-source' ) );
+
+		if ( Adapters\Contact_Form_7_Adapter::is_supported() ) {
+			$sentences[] = __( 'Contact Form 7 does not keep entries on this site, so the values are only in the notification email (an add-on that saves its messages keeps them under its own rules).', 'performant-lead-source' );
+		}
+		if ( Adapters\Fluent_Forms_Adapter::is_supported() ) {
+			$sentences[] = __( 'Fluent Forms keeps each entry on this site, with the values, until it is deleted in Fluent Forms.', 'performant-lead-source' );
+			$sentences[] = __( 'The Export Personal Data and Erase Personal Data tools under Tools do not include Fluent Forms entries.', 'performant-lead-source' );
+		}
+		if ( self::is_wpforms_lite() ) {
+			$sentences[] = __( 'WPForms Lite does not keep entries on this site, so the values are only in the notification email.', 'performant-lead-source' );
+		}
+
+		return $sentences;
+	}
+
+	/**
+	 * WPForms without Pro: only Lite's storage has been read, so Pro gets no sentence.
+	 */
+	private static function is_wpforms_lite(): bool {
+		if ( ! Adapters\WPForms_Adapter::is_supported() || ! function_exists( 'wpforms' ) ) {
+			return false;
+		}
+		$wpforms = wpforms();
+		return is_object( $wpforms ) && method_exists( $wpforms, 'is_pro' ) && ! $wpforms->is_pro();
 	}
 }
