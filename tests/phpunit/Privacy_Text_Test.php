@@ -10,6 +10,7 @@ namespace Performant\LeadSource\Tests;
 use Performant\LeadSource\Adapters\Contact_Form_7_Adapter;
 use Performant\LeadSource\Adapters\Fluent_Forms_Adapter;
 use Performant\LeadSource\Adapters\WPForms_Adapter;
+use Performant\LeadSource\Field_Names;
 use Performant\LeadSource\Plugin;
 use Performant\LeadSource\Privacy_Text;
 use ReflectionProperty;
@@ -62,6 +63,35 @@ class Privacy_Text_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'utm_campaign', $text );
 		$this->assertStringContainsString( 'No cookie', $text );
 		$this->assertStringNotContainsString( '<script', $text );
+	}
+
+	/**
+	 * Every tag read from the arrival address is named in the text, so adding or renaming one fails here until the wording follows.
+	 * The two perflead_* names are not address tags; the text describes them by what they hold (next test).
+	 */
+	public function test_the_text_names_every_tag_the_plugin_reads_from_the_address() {
+		$text = self::suggested();
+		foreach ( Field_Names::tag_names() as $name ) {
+			$this->assertStringContainsString( $name, $text, "The privacy text does not name {$name}." );
+		}
+	}
+
+	/**
+	 * The referrer is recorded as an address without its page, and the first page as a path (SPEC §7).
+	 */
+	public function test_the_text_says_the_referrer_is_an_address_only_and_the_first_page_is_a_path() {
+		$text = self::suggested();
+		$this->assertStringContainsString( 'the name of the website that linked to this site (its address only, without the page)', $text );
+		$this->assertStringContainsString( 'the path of the first page they opened here', $text );
+	}
+
+	/**
+	 * SPEC §7: the values stay on this site and no cookie is set; consent keeps the tags only for the tab's session.
+	 */
+	public function test_the_text_says_no_cookie_and_no_outside_sending_and_session_only_with_consent() {
+		$text = self::suggested();
+		$this->assertStringContainsString( 'No cookie is set, and these values are not sent to any other website.', $text );
+		$this->assertStringContainsString( 'the campaign tags are also kept in their browser for the browser tab\'s session', $text );
 	}
 
 	/**
