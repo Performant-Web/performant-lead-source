@@ -38,7 +38,7 @@ final class Privacy_Text {
 		return implode(
 			"\n\n",
 			array(
-				__( 'When a visitor sends a form on this site, the entry can include how they arrived: the campaign tags in the address they first opened (utm_source, utm_medium, utm_campaign, utm_term and utm_content), the name of the website that linked to this site (its address only, without the page), and the path of the first page they opened here.', 'performant-lead-source' ),
+				__( 'When a visitor sends a form on this site, the entry can include how they arrived: the campaign tags in the address they first opened (utm_source, utm_medium, utm_campaign, utm_term and utm_content) and, when the form has a field for it, the Google Ads click id in that address (gclid), the name of the website that linked to this site (its address only, without the page), and the path of the first page they opened here.', 'performant-lead-source' ),
 				implode( ' ', self::where_the_values_go() ),
 				__( 'No cookie is set, and these values are not sent to any other website. If the visitor has given consent to statistics through the site\'s consent tool, the campaign tags are also kept in their browser for the browser tab\'s session.', 'performant-lead-source' ),
 			)

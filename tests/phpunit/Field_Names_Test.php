@@ -1,6 +1,6 @@
 <?php
 /**
- * Covers Field_Names: the seven base names, the perflead_field_names filter and the 200-character cap (SPEC §9).
+ * Covers Field_Names: the eight base names, the perflead_field_names filter and the 200-character cap (SPEC §9).
  *
  * @package Performant\LeadSource
  */
@@ -24,9 +24,9 @@ class Field_Names_Test extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	public function test_base_names_are_the_seven_in_order() {
+	public function test_base_names_are_the_eight_in_order() {
 		$this->assertSame(
-			array( 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'perflead_referrer', 'perflead_first_page' ),
+			array( 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'perflead_referrer', 'perflead_first_page' ),
 			Field_Names::BASE
 		);
 		$this->assertSame( Field_Names::BASE, Field_Names::names() );
@@ -40,7 +40,7 @@ class Field_Names_Test extends WP_UnitTestCase {
 			}
 		);
 		$names = Field_Names::names();
-		$this->assertCount( 8, $names );
+		$this->assertCount( 9, $names );
 		$this->assertSame( 'utm_id', end( $names ) );
 	}
 
@@ -56,6 +56,17 @@ class Field_Names_Test extends WP_UnitTestCase {
 		$this->assertNotContains( 'perflead_referrer', $tags );
 		$this->assertNotContains( 'perflead_first_page', $tags );
 		$this->assertContains( 'utm_source', $tags );
+	}
+
+	/**
+	 * Google Ads click id (#97): read from the address like the utm_* tags.
+	 */
+	public function test_tag_names_include_gclid_and_not_the_perflead_names() {
+		$tags = Field_Names::tag_names();
+		$this->assertContains( 'gclid', $tags );
+		$this->assertNotContains( 'perflead_referrer', $tags );
+		$this->assertNotContains( 'perflead_first_page', $tags );
+		$this->assertTrue( Field_Names::is_ours( 'gclid' ) );
 	}
 
 	public function test_filter_cannot_drop_base_names() {

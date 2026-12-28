@@ -210,3 +210,21 @@ test( 'with a form field present, the run step fills it and fires perflead:fille
 	assert.equal( events[ 0 ].type, 'perflead:filled' );
 	assert.deepEqual( events[ 0 ].detail, { fields: [ 'utm_source' ] } );
 } );
+
+// gclid (#97): opt-in, filled only where the owner added a field named gclid.
+const gclidConfig = { ...config, names: [ ...config.names, 'gclid' ], tags: [ ...config.tags, 'gclid' ] };
+
+test( 'gclid: a hidden input named gclid gets the value', () => {
+	const input = { value: '' };
+	const root = stubRoot( { [ 'form input[type="hidden"][name="gclid"]' ]: [ input ] } );
+
+	assert.deepEqual( fill( root, { gclid: 'abc' }, gclidConfig ), [ 'gclid' ] );
+	assert.equal( input.value, 'abc' );
+} );
+
+test( 'gclid: a page with no gclid field reports gclid as not filled', () => {
+	const source = { value: '' };
+	const root = stubRoot( { [ bySource ]: [ source ] } );
+
+	assert.deepEqual( fill( root, { utm_source: 'news', gclid: 'abc' }, gclidConfig ), [ 'utm_source' ] );
+} );

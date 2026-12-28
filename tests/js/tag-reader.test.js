@@ -61,3 +61,24 @@ test( 'a very long referrer still gives only its host', () => {
 test( 'first page has no query string', () => {
 	assert.equal( read( '?utm_source=x' ).perflead_first_page, '/offer/' );
 } );
+
+// gclid (#97): read like the utm_* tags, but only when Field_Names puts it in config.tags.
+const withGclid = { ...config, tags: [ ...config.tags, 'gclid' ] };
+const readGclid = ( search ) => readTags( search, '', location, withGclid );
+
+test( 'gclid is read when it is in config.tags', () => {
+	assert.equal( readGclid( '?gclid=abc' ).gclid, 'abc' );
+} );
+
+test( 'gclid is capped at 200 characters and stripped of markup', () => {
+	assert.equal( readGclid( '?gclid=' + 'a'.repeat( 500 ) ).gclid.length, 200 );
+	assert.equal( readGclid( '?gclid=' + encodeURIComponent( '<b>x</b>' ) ).gclid, 'x' );
+} );
+
+test( 'gclid twice gives the first, as for any tag', () => {
+	assert.equal( readGclid( '?gclid=a&gclid=b' ).gclid, 'a' );
+} );
+
+test( 'gclid is not read when it is not in config.tags', () => {
+	assert.equal( 'gclid' in read( '?gclid=abc' ), false );
+} );
