@@ -44,6 +44,21 @@ class Readme_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( "== Privacy ==\n", $readme );
 	}
 
+	/**
+	 * The header tells wordpress.org which release the plugin was last tested on, so it must name the
+	 * WordPress the dev-check suite runs on (major.minor). Read locally: no request leaves the site.
+	 */
+	public function test_tested_up_to_matches_the_running_wordpress() {
+		preg_match( '/^Tested up to:\s*(\S+)/mi', $this->readme(), $header );
+		$this->assertArrayHasKey( 1, $header, 'readme.txt has no "Tested up to" header.' );
+		preg_match( '/^\d+\.\d+/', (string) $GLOBALS['wp_version'], $running );
+		$this->assertSame(
+			$running[0] ?? '',
+			$header[1],
+			'"Tested up to" must be the major.minor of the WordPress the tests run on.'
+		);
+	}
+
 	public function test_makes_no_compliance_claim() {
 		$this->assertDoesNotMatchRegularExpression( '/compliant/i', $this->readme() );
 	}
