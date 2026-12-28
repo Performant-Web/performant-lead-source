@@ -179,10 +179,10 @@ Still not doing, as above: cookies, shortcodes, link rewriting, reports, order s
   8. `Capture.js · Tag_Reader`: reads the address and referrer, applies the cap. Depends on none.
   9. `Capture.js · Consent_Gate`: answers "may we store?" from `wp_has_consent('statistics')` and the change event. Depends on none.
   10. `Capture.js · Session_Store`: one `sessionStorage` key, first-seen wins, removed on withdrawal. Depends on 9.
-  11. `Capture.js · Field_Filler`: fills matching hidden fields on the page. Depends on 8, 10.
+  11. `Capture.js · Field_Filler`: fills matching hidden fields on the page, and an empty text input inside a `perflead-<name>` container (§7). Depends on 8, 10.
   12. `Privacy_Text`: the suggested privacy-policy wording. Depends on none.
   (A WPForms adapter is later, not v0.1: §15 item 1. No component 13 in v0.1.)
-  13. **(v0.2)** `WPForms_Adapter`: hooks `wpforms_frontend_form_data` to tell `Form_Detector` that a form has one of our classes, and `wpforms_process_filter` to pass its fields to `Submission_Cleaner` (§15 item 1). Depends on 3, 6. Component 11 also learns to fill a text input inside a `perflead-<name>` container (v0.1 fills hidden inputs only).
+  13. **(v0.2)** `WPForms_Adapter`: hooks `wpforms_frontend_form_data` to tell `Form_Detector` that a form has one of our classes, and `wpforms_process_filter` to pass its fields to `Submission_Cleaner` (§15 item 1). Depends on 3, 6. Component 11 already fills a text input inside a `perflead-<name>` container in v0.1 (§7).
 - **Data:** none on the server. No option, table, transient or file. In the browser: at most one `sessionStorage` key, `perflead`, holding the tags, after consent.
 
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
