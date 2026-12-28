@@ -36,6 +36,16 @@ class Submission_Cleaner_Test extends WP_UnitTestCase {
 		$this->assertLessThanOrEqual( 200, mb_strlen( $cleaned ) );
 	}
 
+	public function test_forged_gclid_is_capped_and_stripped_of_markup() {
+		$value = '<script>x</script><b>y</b>' . str_repeat( 'a', 5000 );
+
+		$cleaned = Submission_Cleaner::clean( array( 'gclid' => $value ) )['gclid'];
+
+		$this->assertStringNotContainsString( '<', $cleaned );
+		$this->assertStringNotContainsString( '>', $cleaned );
+		$this->assertSame( 200, mb_strlen( $cleaned ) );
+	}
+
 	public function test_long_multibyte_value_is_cut_to_200_characters_of_valid_utf8() {
 		$cleaned = Submission_Cleaner::clean_value( str_repeat( 'é', 300 ) );
 
@@ -110,8 +120,10 @@ class Submission_Cleaner_Test extends WP_UnitTestCase {
 		$this->assertSame( 'abc', $cleaned['utm_id'] );
 	}
 
-	public function test_cleaning_all_seven_fields_runs_no_query_and_is_under_1ms() {
+	public function test_cleaning_all_base_fields_runs_no_query_and_is_under_1ms() {
 		global $wpdb;
+
+		$this->assertContains( 'gclid', \Performant\LeadSource\Field_Names::BASE );
 
 		$fields = array();
 		foreach ( \Performant\LeadSource\Field_Names::BASE as $name ) {
@@ -129,7 +141,7 @@ class Submission_Cleaner_Test extends WP_UnitTestCase {
 			$fastest = min( $fastest, hrtime( true ) - $start );
 		}
 
-		$this->assertLessThan( 1000000, $fastest, 'Cleaning seven 5,000-character fields took 1 ms or more.' );
+		$this->assertLessThan( 1000000, $fastest, 'Cleaning every base field at 5,000 characters took 1 ms or more.' );
 	}
 
 	/**

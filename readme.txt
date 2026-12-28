@@ -39,6 +39,8 @@ Not in version 0.1: tags on a page with no form, pop-ups added to the page after
    * `perflead_first_page`
 3. Send a test entry from a link with campaign tags, and check the entry.
 
+Optional: add a hidden field named `gclid` to keep the Google Ads click id from the address in the entry.
+
 Contact Form 7: add the hidden fields in the form editor, for example `[hidden utm_source]`. To show the value in the email, put the mail tag `[utm_source]` in the message body.
 
 Fluent Forms: add a Hidden field for each name, with that name as the field name. To show the value in the notification, copy the field's smartcode from the notification editor into the message.
@@ -63,6 +65,10 @@ Usually one of these:
 * Consent was not given, when a consent tool is active.
 * The field name is not exact. Check the names under Installation.
 
+= Can it capture the Google Ads click id (gclid)? =
+
+Yes, but only when the form has a field named `gclid`: a hidden field in Contact Form 7 or Fluent Forms, or, in WPForms, a Single Line Text field with `perflead-gclid` in its CSS Classes. It follows the same rules as the campaign tags: no cookie, and nothing is sent anywhere.
+
 = Does it work with page caching? =
 
 Yes. The values are filled in the browser, so a cached page works the same way.
@@ -77,7 +83,7 @@ Yes. Use the `perflead_field_names` filter to add field names, and the `perflead
 
 == Privacy ==
 
-Performant Lead Source stores no personal data on the server. It captures the campaign tags, the referrer's host and the first page's path. These go into the form entry that the visitor sends, and from there the form plugin decides what is kept. Contact Form 7 and WPForms Lite keep no entries, so the values are only in the notification email. Fluent Forms keeps its entries on the site, and WordPress's Export Personal Data and Erase Personal Data tools do not include them.
+Performant Lead Source stores no personal data on the server. It captures the campaign tags, the Google Ads click id (`gclid`) when the form has a field for it, the referrer's host and the first page's path. These go into the form entry that the visitor sends, and from there the form plugin decides what is kept. Contact Form 7 and WPForms Lite keep no entries, so the values are only in the notification email. Fluent Forms keeps its entries on the site, and WordPress's Export Personal Data and Erase Personal Data tools do not include them.
 
 After statistics consent, when the WP Consent API is active, the tags are also kept in the visitor's browser for the tab session.
 

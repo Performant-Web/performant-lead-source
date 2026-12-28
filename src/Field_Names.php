@@ -14,8 +14,9 @@ namespace Performant\LeadSource;
 final class Field_Names {
 
 	/**
-	 * The seven names the plugin always captures. Form field names and address parameters, so lower-case
-	 * letters, digits and underscores only.
+	 * The eight names the plugin always captures. Form field names and address parameters, so lower-case
+	 * letters, digits and underscores only. gclid is opt-in like the rest: filled only where the owner
+	 * added a field with that name.
 	 */
 	public const BASE = array(
 		'utm_source',
@@ -23,6 +24,7 @@ final class Field_Names {
 		'utm_campaign',
 		'utm_term',
 		'utm_content',
+		'gclid',
 		'perflead_referrer',
 		'perflead_first_page',
 	);

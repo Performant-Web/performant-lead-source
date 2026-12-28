@@ -53,6 +53,18 @@ class Form_Detector_Test extends WP_UnitTestCase {
 		$this->assertTrue( Form_Detector::check( array(), array( 'wpforms-field', 'perflead-utm_campaign' ) ) );
 	}
 
+	/**
+	 * Opt-in (#97): a hidden field named gclid is the owner naming the field.
+	 */
+	public function test_a_form_whose_only_field_of_ours_is_gclid_is_found() {
+		$this->assertTrue( Form_Detector::check( array( 'your-name', 'your-email', 'gclid' ) ) );
+		$this->assertTrue( Form_Detector::found() );
+	}
+
+	public function test_a_gclid_container_class_is_found() {
+		$this->assertTrue( Form_Detector::check( array(), array( 'wpforms-field', 'perflead-gclid' ) ) );
+	}
+
 	public function test_a_wpforms_css_string_split_as_the_adapter_does_is_found() {
 		$this->assertTrue( Form_Detector::check( array(), WPForms_Adapter::split_classes( 'a perflead-utm_source b' ) ) );
 	}
