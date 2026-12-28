@@ -7,7 +7,7 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Adds the campaign, referrer and first page to the form entry a visitor sends. Kept in the browser only: no cookie, nothing stored on the server.
+Adds the campaign, referrer and first page to the form entry a visitor sends. Sets no cookie, and the plugin stores nothing on the server of its own.
 
 == Description ==
 
@@ -28,7 +28,7 @@ Not in version 0.1: tags on a page with no form, pop-ups added to the page after
 
 == Installation ==
 
-1. Upload the plugin, or search for it under Plugins > Add New, and activate it.
+1. Upload the plugin zip under Plugins > Add New > Upload Plugin, and activate it.
 2. Add hidden fields to each form, with these exact names:
    * `utm_source`
    * `utm_medium`
@@ -51,7 +51,7 @@ No, never.
 
 = Do I need consent? =
 
-The plugin never sets a cookie. Without a consent tool, the tags live in memory for one page view and in the form's hidden fields only. When the WP Consent API is active, the plugin keeps the tags in the visitor's browser for the browser tab's session, and only after the visitor gives statistics consent.
+The plugin never sets a cookie. Without a consent tool, the tags live in memory for one page view and in the form's hidden fields only. When the WP Consent API is active with a consent type set, the plugin keeps the tags in the visitor's browser for the browser tab's session, and only after the visitor gives statistics consent. A site with the WP Consent API but no consent banner keeps nothing in the browser.
 
 You are responsible for your privacy notice and your consent tool. This plugin makes no compliance claim.
 
@@ -88,4 +88,8 @@ Suggested privacy policy text is added to the Privacy Policy page under Settings
 == Changelog ==
 
 = 0.1.0 =
-* In development.
+* First release.
+* Adds the campaign tags (utm_source, utm_medium, utm_campaign, utm_term and utm_content), the referrer's host and the first page's path to Contact Form 7 and Fluent Forms entries, and to their notification emails where the form shows them.
+* Sets no cookie and sends nothing to other sites. Stores nothing on the server beyond the form entry the visitor sends.
+* With the WP Consent API, keeps the tags in the browser tab only after statistics consent.
+* Adds suggested privacy policy text under Settings > Privacy.
