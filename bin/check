@@ -324,8 +324,9 @@ check_budget() {
 	# maybe_hook_migration(), 1). So before each side's warm-up the step sets it
 	# to `complete`, runs due cron and the Action Scheduler queue once, checks it
 	# is still `complete` (else fails), and puts back its starting value (or
-	# deletes it) on exit. budget.log (step puts stderr in it) has the option's value, each
-	# load's stage rows and, per side, the hooks that made queries. WP-Cron's spawn is held off in every load.
+	# deletes it) on exit. budget.log has the option's value, each load's stage
+	# rows and, per side, the hooks that made queries. The step captures stderr,
+	# so those rows reach budget.log. WP-Cron's spawn is held off in every load.
 	# Ported from performant-document-library#208.
 	# shellcheck disable=SC2016 # expands inside the stack
 	step budget budget.log "$WP_FN
