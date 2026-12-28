@@ -47,4 +47,14 @@ class Readme_Test extends WP_UnitTestCase {
 	public function test_makes_no_compliance_claim() {
 		$this->assertDoesNotMatchRegularExpression( '/compliant/i', $this->readme() );
 	}
+
+	/**
+	 * The 0.1.0 entry is the release's changelog for users, so it must not be a placeholder.
+	 */
+	public function test_release_changelog_is_written_not_a_placeholder() {
+		$this->assertMatchesRegularExpression( '/^= 0\.1\.0 =$/m', $this->readme() );
+		preg_match( '/^= 0\.1\.0 =\n(.*?)(?=^= |\z)/ms', $this->readme(), $entry );
+		$this->assertNotEmpty( $entry[1] ?? '', 'The 0.1.0 changelog entry is empty.' );
+		$this->assertDoesNotMatchRegularExpression( '/in development/i', $entry[1] ?? '' );
+	}
 }
