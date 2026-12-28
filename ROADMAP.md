@@ -8,6 +8,6 @@
 
 **v0.2 build order:** Step 1: `Field_Filler` fills a text input inside a `perflead-<name>` container, with its JS unit test and the size check (F6). Step 2: `WPForms_Adapter` detection through `Form_Detector` and the script loading (F6). Step 3: `WPForms_Adapter` clean-up through `Submission_Cleaner` (F7). Step 4: the WPForms Playwright spec and the nothing-else suite re-run with WPForms active (F5, §10).
 
-**Held for Mike:** `gclid` and other click ids, and more form plugins (SPEC §15 item 6).
+**Held for Mike:** other click ids (`fbclid`, `msclkid`) and more form plugins (SPEC §15 item 6). `gclid` is decided: v0.2, opt-in (SPEC §7, issue #70).
 
 **Next:** feedback from the first users, then the Pro candidates in SPEC §7 (in the Pro repo, once v0.1 ships).

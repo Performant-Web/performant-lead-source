@@ -60,7 +60,7 @@ Read 2026-12-25 from each plugin's own page and the WordPress.org API.
 | Their free version | Ours (v0.1 / later / not doing) | Where |
 | --- | --- | --- |
 | Captures `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | v0.1 | F1 |
-| Captures `gclid` | later (an advertising click id, not a campaign tag) | §7 |
+| Captures `gclid` | **v0.2**, opt-in: a hidden field named `gclid` under the same rules as the `utm_*` tags (an advertising click id, not a campaign tag; §6 item 8) | F1, §7 |
 | Records the referrer and the landing page | v0.1: the referrer's host and the first page's path | F1 |
 | Fills Contact Form 7, WPForms, Fluent Forms and more | v0.1: Contact Form 7 and Fluent Forms; WPForms later (§15 item 1); the rest later | F2 |
 | Shortcodes that put values in forms and content | not doing in v0.1 (values go in the form's hidden fields; a shortcode would run on pages without a form) | §7 |
@@ -91,7 +91,7 @@ On top of STANDARDS §1. Each has a test in §12.
 5. **Load its script on a page without a supported form that has one of our fields.** Pages without such a form get no script, style or markup of ours.
 6. **Change what a form plugin or the site does.** It never edits a form, a form plugin's setting or a stored entry, and never rewrites a link or the address bar.
 7. **Trust a value.** Tags, referrer and page come from the visitor and can be forged. They are cut to 200 characters, stripped of markup and control characters in the browser, and again on the server before the form plugin saves them. They are always printed escaped.
-8. **Fingerprint or track across sites.** No identifiers, no device signals, no tags passed to other domains.
+8. **Fingerprint or track across sites.** No identifiers, no device signals, no tags passed to other domains. A click id an ad platform already put in the arrival address (`gclid`), carried only into the entry the visitor sends, is not an identifier of ours.
 9. **Fill a field the owner did not name.** Only fields named as in F2 are touched.
 
 ## 7. Scope
@@ -123,7 +123,8 @@ Written 2026-12-26 from every line above that says **later**. Still free, still 
 | --- | --- |
 | WPForms (Lite and above): fill a field whose container has the class `perflead-<name>` (§15 item 1) | **v0.2**, F6 |
 | Server-side cap and clean-up of our fields on submission for WPForms | **v0.2**, F7 |
-| `gclid` and other click ids | not in v0.2: waiting for Mike (PR "Decisions for Mike") |
+| `gclid`, an opt-in field name under the rules of §6 items 1–4, 7, 8 and 9 (Mike's answer, issue #70, 2026-12-28) | **v0.2**, F1 |
+| Other click ids (`fbclid`, `msclkid`) | not in v0.2: no decision yet (§15 item 6) |
 | Form plugins beyond the three named | not in v0.2: no source facts yet (§15 item 6) |
 
 Still not doing, as above: cookies, shortcodes, link rewriting, reports, order source, forms added after load.
@@ -136,6 +137,7 @@ Still not doing, as above: cookies, shortcodes, link rewriting, reports, order s
    - [ ] Given the referrer is the site itself or empty, then `perflead_referrer` stays empty.
    - [ ] Given a tag value of 500 characters or `<b>x</b>`, then the field holds at most 200 characters and no markup.
    - [ ] Given a name that is not in our list (`?foo=1`), then nothing is read or filled.
+   - [ ] (v0.2) Given a Contact Form 7 form containing `[hidden gclid]`, when it is opened with `?gclid=abc`, then the field's value is `abc`; the cap, markup stripping and consent rules of F1 and F4 apply unchanged.
 2. **F2, the owner names the fields:** owner adds hidden fields with the documented names → entries carry them.
    - [ ] Given a Fluent Forms hidden field named `utm_campaign`, when the form is sent after F1, then the saved entry and its notification email hold the campaign.
    - [ ] Given a form with none of our fields, then no script is enqueued for it (Must never 5) and the form is untouched.
@@ -267,7 +269,7 @@ Activate: nothing is created. Upgrade: nothing stored, nothing to migrate. Deact
 3. **Tags on a landing page with no form** (see §7). Left as designed; nothing to decide by the developer.
 4. **WP Consent API.** Settled 2026-12-25 from WP Consent API 2.1.0's source (`assets/js/wp-consent-api.js`, `inc/api-functions.php`), confirmed 2026-12-27 in the installed 2.1.0 by `tests/e2e/consent.spec.ts`. `wp_has_consent( category )` exists in the browser. `wp_set_consent()` writes the API's own `wp_consent_<category>` cookie and dispatches `wp_listen_for_consent_change` on `document`, with `detail` keyed by category (an array used as a map; `detail.statistics` is `'allow'` or `'deny'`); it dispatches nothing when the value is unchanged. The script `wp-consent-api` is enqueued in the footer on every front-end page, and the consent type comes from the `wp_get_consent_type` filter. With no consent tool, `consent_api.consent_type` is `''` and `wp_has_consent()` returns **true** ("there's no consent management"). So the script treats consent as given only when `wp_has_consent` exists, a consent type is set (`wp_consent_type` or `wp_fallback_consent_type`) and `wp_has_consent( 'statistics' )` is true; a site with the API but no banner stores nothing, as when the API is absent (Must never 2; no compliance claim, §13).
 5. **Script size.** Settled 2026-12-26: `assets/js/capture.js` minifies to 2490 bytes with terser (`tests/size/capture-size.js`), under the 3,000-byte reading of 3 KB. `bin/check`'s `Script-size` step keeps it there.
-6. **(v0.2) Other form plugins and `gclid`.** Open. No facts about other form plugins' hooks are in this file, and none are written from memory. Before any is added, read its source as item 2 did. `gclid` is held for Mike (is a click id an "identifier" under Must never 8?).
+6. **(v0.2) Other form plugins and other click ids.** Open. No facts about other form plugins' hooks are in this file, and none are written from memory. Before any is added, read its source as item 2 did. `gclid` was settled by Mike on 2026-12-28 (issue #70): an opt-in field name, §6 item 8, §7 and §8 F1. Other click ids (`fbclid`, `msclkid`) are still held for Mike.
 7. **(v0.2) WPForms Pro.** Its Hidden Field is not rendered in Lite; whether Pro's hidden field takes the same class route is not read yet. The class route is the only one specified.
 
 8. **Export and erase.** Settled 2026-12-28 from Contact Form 7 6.2.7, Fluent Forms 7.0.1 and WPForms Lite 2.0.6, the versions in the dev stack (wordpress.org packages; paths are inside each). None of the three registers `wp_privacy_personal_data_exporters` or `wp_privacy_personal_data_erasers`: neither filter appears anywhere in their source. So WordPress's Export Personal Data and Erase Personal Data tools never include or remove our values, and the earlier privacy sentence "They are kept, exported and erased with the rest of the entry, by the form plugin" was false for all three. `Privacy_Text` now says one sentence for each active plugin (provisional, issue #85; Mike reviews it at the release gate).
