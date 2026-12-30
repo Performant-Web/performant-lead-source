@@ -1,4 +1,5 @@
 === Performant Lead Source ===
+Contributors: performantweb
 Tags: utm, lead source, form, attribution, campaign
 Requires at least: 6.8
 Tested up to: 7.2
