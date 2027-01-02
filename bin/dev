@@ -271,7 +271,12 @@ install_site() {
 		wpcli plugin install woocommerce --activate "${network[@]}" >/dev/null || die "couldn't install WooCommerce (it needs downloads.wordpress.org)"
 	fi
 	if [ "$CONTACT_FORM_7" = on ]; then
-		wpcli plugin install contact-form-7 --activate "${network[@]}" >/dev/null || die "couldn't install Contact Form 7 (it needs downloads.wordpress.org)"
+		# The newest Contact Form 7 needs a newer WordPress and PHP than the oldest supported
+		# setup has (6.2.7: WordPress 7.1, PHP 8.3), so wp-cli can't find it there. Fall back to
+		# 6.1.5, the last release that runs on WordPress 6.7 and PHP 7.4.
+		wpcli plugin install contact-form-7 --activate "${network[@]}" >/dev/null 2>&1 ||
+			wpcli plugin install contact-form-7 --version=6.1.5 --activate "${network[@]}" >/dev/null ||
+			die "couldn't install Contact Form 7 (it needs downloads.wordpress.org)"
 	fi
 	if [ "$FLUENT_FORMS" = on ]; then
 		wpcli plugin install fluentform --activate "${network[@]}" >/dev/null || die "couldn't install Fluent Forms (it needs downloads.wordpress.org)"
