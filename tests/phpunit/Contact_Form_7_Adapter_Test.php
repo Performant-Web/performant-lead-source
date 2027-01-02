@@ -110,8 +110,7 @@ class Contact_Form_7_Adapter_Test extends WP_UnitTestCase {
 		$request->set_body_params( $body );
 
 		// Contact Form 7 keeps one submission per request; start each one fresh.
-		$instance = new \ReflectionProperty( WPCF7_Submission::class, 'instance' );
-		$instance->setAccessible( true );
+		$instance = perflead_accessible( new \ReflectionProperty( WPCF7_Submission::class, 'instance' ) );
 		$instance->setValue( null, null );
 		$queries = get_num_queries();
 		rest_do_request( $request );

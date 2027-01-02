@@ -52,7 +52,7 @@ trait Privacy_Tools {
 		);
 		foreach ( $tools as $tool ) {
 			$callback   = $tool['callback'];
-			$reflection = is_array( $callback ) ? new ReflectionMethod( $callback[0], $callback[1] ) : new ReflectionFunction( $callback );
+			$reflection = is_array( $callback ) ? perflead_accessible( new ReflectionMethod( $callback[0], $callback[1] ) ) : new ReflectionFunction( $callback );
 			if ( str_starts_with( wp_normalize_path( (string) realpath( (string) $reflection->getFileName() ) ), $folder ) ) {
 				return true;
 			}

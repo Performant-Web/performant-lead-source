@@ -153,8 +153,7 @@ class Privacy_Text_Test extends WP_UnitTestCase {
 	 * Plugin::$booted, so boot() can run again in a test.
 	 */
 	private static function booted(): ReflectionProperty {
-		$booted = new ReflectionProperty( Plugin::class, 'booted' );
-		$booted->setAccessible( true );
+		$booted = perflead_accessible( new ReflectionProperty( Plugin::class, 'booted' ) );
 		return $booted;
 	}
 }
