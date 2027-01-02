@@ -52,7 +52,10 @@ class Script_Loader_Test extends WP_UnitTestCase {
 		$this->assertTrue( wp_script_is( 'perflead-capture', 'enqueued' ) );
 		$this->assertSame( 1, $script->extra['group'] );
 		$this->assertSame( array(), $script->deps );
-		$this->assertCount( 1, $script->extra['before'] );
+		// WordPress 6.8 keeps a `false` placeholder ahead of the first inline script; later versions do not. Count ours only.
+		$inline = array_filter( $script->extra['before'] );
+		$this->assertCount( 1, $inline );
+		$this->assertStringStartsWith( 'window.perflead=', reset( $inline ) );
 	}
 
 	public function test_the_consent_dependency_is_added_when_the_consent_api_is_loaded() {
