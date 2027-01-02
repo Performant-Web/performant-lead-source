@@ -136,8 +136,7 @@ class PluginLoadsTest extends WP_UnitTestCase {
 		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (PHPUnit)';
 
 		// Contact Form 7 keeps one submission per request; start each one fresh.
-		$instance = new \ReflectionProperty( WPCF7_Submission::class, 'instance' );
-		$instance->setAccessible( true );
+		$instance = perflead_accessible( new \ReflectionProperty( WPCF7_Submission::class, 'instance' ) );
 		$instance->setValue( null, null );
 		$response = rest_do_request( $request );
 
